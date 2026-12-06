@@ -9,10 +9,16 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Release signing credentials live only in the git-ignored
-// signing/keystore.properties. Never hardcode passwords here and never fall
-// back to the debug signing key for a release build.
-val signingPropertiesFile = rootProject.file("signing/keystore.properties")
+// Release signing credentials live outside the repo, in the shared dev.lluissunol
+// keystore folder (~/.android-signing/dev.lluissunol/keystore.properties), or in the
+// file named by DEV_LLUISSUNOL_SIGNING_PROPERTIES. The git-ignored
+// signing/keystore.properties is still honoured as a legacy fallback. Never hardcode
+// passwords here and never fall back to the debug signing key for a release build.
+val signingPropertiesFile = listOfNotNull(
+    System.getenv("DEV_LLUISSUNOL_SIGNING_PROPERTIES")?.let { file(it) },
+    file("${System.getProperty("user.home")}/.android-signing/dev.lluissunol/keystore.properties"),
+    rootProject.file("signing/keystore.properties"),
+).firstOrNull { it.exists() } ?: rootProject.file("signing/keystore.properties")
 val signingProperties = Properties().apply {
     if (signingPropertiesFile.exists()) {
         signingPropertiesFile.inputStream().use { load(it) }
@@ -27,8 +33,8 @@ android {
         applicationId = "dev.lluissunol.iptv"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.0"
+        versionCode = 5
+        versionName = "1.1.0"
     }
 
     androidResources {
@@ -84,9 +90,10 @@ gradle.taskGraph.whenReady {
     }
     if (needsReleaseSigning && !signingPropertiesFile.exists()) {
         throw GradleException(
-            "Cannot build a release APK: signing/keystore.properties is missing.\n" +
-                "Create it (git-ignored) next to signing/opentv-release.jks with:\n" +
-                "  storeFile=../signing/opentv-release.jks\n" +
+            "Cannot build a release APK: no keystore.properties found.\n" +
+                "Expected ~/.android-signing/dev.lluissunol/keystore.properties\n" +
+                "(or DEV_LLUISSUNOL_SIGNING_PROPERTIES) with:\n" +
+                "  storeFile=<absolute path to dev.lluissunol-release.jks>\n" +
                 "  storePassword=<store password>\n" +
                 "  keyAlias=opentv\n" +
                 "  keyPassword=<key password>\n" +
@@ -118,6 +125,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.cast)
 
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)

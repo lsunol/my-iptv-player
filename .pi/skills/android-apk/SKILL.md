@@ -147,7 +147,7 @@ The emulator uses the debug build; the phone does not.
 ```bash
 # 1. Which device is the phone? (two devices may be attached: pick by serial)
 adb devices -l                     # the phone is not "emulator-xxxx"
-# 2. Build the release APK (needs signing/keystore.properties, git-ignored)
+# 2. Build the release APK (needs ~/.android-signing/dev.lluissunol/keystore.properties)
 ./gradlew :app:assembleRelease
 # 3. Check the certificate matches the installed one BEFORE installing
 BT="$LOCALAPPDATA/Android/Sdk/build-tools/36.0.0"
@@ -160,32 +160,19 @@ adb -s <phone> logcat -d | grep -c "FATAL EXCEPTION"    # expect 0
 ```
 
 Rules: do not change `versionCode`/`versionName` unless asked (tell the owner
-when a publish would need a bump); never print `signing/keystore.properties`;
+when a publish would need a bump); never print `keystore.properties`;
 never uninstall on the phone; report the APK SHA-256 and the result.
 
-## Release signing (only with user approval)
+## Release signing
 
-Generate a keystore **outside** the repository or in `signing/` (git-ignored):
-
-```bash
-keytool -genkeypair -v \
-  -keystore signing/opentv-release.jks \
-  -alias opentv \
-  -keyalg RSA -keysize 4096 -validity 10000
-```
-
-`keystore.properties` (git-ignored):
-
-```properties
-storeFile=../signing/opentv-release.jks
-storePassword=CHANGE_ME
-keyAlias=opentv
-keyPassword=CHANGE_ME
-```
-
-`app/build.gradle.kts` reads it only if the file exists. A release build without
-it must fail with a clear message; never fall back to the debug key for a
-release.
+The release keystore is shared by all `dev.lluissunol.*` apps and lives **outside**
+the repo, in `~/.android-signing/dev.lluissunol/` (keystore + `keystore.properties`).
+Follow the global skill `lluissunol-apk-signing` for location, verification and
+rules. `app/build.gradle.kts` reads `DEV_LLUISSUNOL_SIGNING_PROPERTIES`, then
+`~/.android-signing/dev.lluissunol/keystore.properties`, then the legacy
+git-ignored `signing/keystore.properties`. A release build without any of them
+fails with a clear message; never fall back to the debug key for a release.
+Expected certificate SHA-256: `3406875c7b46172a6ba324a028c855fe23825c473f03ef132f97db8397c6d330`.
 
 ```bash
 ./gradlew :app:assembleRelease

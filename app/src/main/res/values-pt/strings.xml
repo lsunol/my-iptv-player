@@ -302,4 +302,9 @@
     <string name="unnamed_channel">Canal sem nome</string>
     <string name="unnamed_title">Sem título</string>
     <string name="series_fallback">Série</string>
+    <string name="cast_to_tv">Transmitir para a TV</string>
+    <string name="cast_playing_on">A reproduzir em %1$s</string>
+    <string name="cast_playback_format">A TV não consegue reproduzir o formato deste canal. Veja-o no telemóvel ou peça ao fornecedor a saída HLS (m3u8).</string>
+    <string name="cast_playback_load">A TV não conseguiu reproduzir este canal. Alguns fornecedores bloqueiam a reprodução noutros dispositivos. Veja-o no telemóvel ou experimente espelhar o ecrã.</string>
+    <string name="cast_watch_on_phone">Ver no telemóvel</string>
 </resources>

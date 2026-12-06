@@ -37,7 +37,8 @@ place by a release-signed build.
 6. Keep the last working list on disk; opening the app does not re-download it.
    **Actualizar** refreshes it, and a failed refresh keeps the old list.
 7. Mark channels as favorites and open a per-category **Favoritos** screen.
-8. Use provider-supplied channel logos when they exist; otherwise show a
+8. Cast a channel to a Chromecast / Google TV from the player (HLS and MP4).
+9. Use provider-supplied channel logos when they exist; otherwise show a
    generated initial. No brand logos are bundled.
 
 No account, no backend, no ads, no analytics, no cloud sync.
@@ -147,7 +148,13 @@ cable/port, unlock the phone, or use wireless debugging (`adb pair` +
 ## Privacy and security
 
 - The app only contacts the playlist URL, channel streams, and channel logos.
-- No telemetry, accounts, ads, or third-party SDKs.
+- No telemetry, accounts, ads, or analytics SDKs.
+- **Casting to a TV** uses Google Play Services (Google Cast, via
+  `media3-cast`), which is closed-source; without Play Services the Cast button
+  simply does not appear. When you cast, the TV receives the stream URL, which
+  for Xtream providers contains your credentials, and other devices on your
+  network that can join the Cast session may see it. Only HLS and MP4 streams
+  can be cast. Some providers block playback on other devices.
 - Local playlists live in `local/` and are never committed.
 - Playlist credentials are redacted from logs and errors.
 - HTTP cleartext is enabled because user-supplied IPTV lists commonly use

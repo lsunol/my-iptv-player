@@ -302,4 +302,9 @@
     <string name="unnamed_channel">Chaîne sans nom</string>
     <string name="unnamed_title">Sans titre</string>
     <string name="series_fallback">Série</string>
+    <string name="cast_to_tv">Caster sur la télé</string>
+    <string name="cast_playing_on">Lecture sur %1$s</string>
+    <string name="cast_playback_format">La télé ne peut pas lire le format de cette chaîne. Regardez-la sur le téléphone ou demandez à votre fournisseur une sortie HLS (m3u8).</string>
+    <string name="cast_playback_load">La télé n’a pas pu lire cette chaîne. Certains fournisseurs bloquent la lecture sur d’autres appareils. Regardez-la sur le téléphone ou essayez la recopie d’écran.</string>
+    <string name="cast_watch_on_phone">Regarder sur le téléphone</string>
 </resources>

@@ -311,4 +311,9 @@
     <string name="unnamed_channel">Unnamed channel</string>
     <string name="unnamed_title">Untitled</string>
     <string name="series_fallback">Series</string>
+    <string name="cast_to_tv">Cast to TV</string>
+    <string name="cast_playing_on">Playing on %1$s</string>
+    <string name="cast_playback_format">The TV can’t play this channel’s format. Watch it on the phone, or ask your provider for HLS (m3u8) output.</string>
+    <string name="cast_playback_load">The TV couldn’t play this channel. Some providers block playback on other devices. Watch it on the phone or try screen mirroring.</string>
+    <string name="cast_watch_on_phone">Watch on phone</string>
 </resources>

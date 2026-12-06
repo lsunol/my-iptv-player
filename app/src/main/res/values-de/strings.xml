@@ -298,4 +298,9 @@
     <string name="unnamed_channel">Sender ohne Namen</string>
     <string name="unnamed_title">Ohne Titel</string>
     <string name="series_fallback">Serie</string>
+    <string name="cast_to_tv">Auf den Fernseher übertragen</string>
+    <string name="cast_playing_on">Wiedergabe auf %1$s</string>
+    <string name="cast_playback_format">Der Fernseher kann das Format dieses Kanals nicht abspielen. Sieh ihn auf dem Handy oder frag deinen Anbieter nach HLS-Ausgabe (m3u8).</string>
+    <string name="cast_playback_load">Der Fernseher konnte diesen Kanal nicht abspielen. Manche Anbieter sperren die Wiedergabe auf anderen Geräten. Sieh ihn auf dem Handy oder versuche die Bildschirmspiegelung.</string>
+    <string name="cast_watch_on_phone">Auf dem Handy ansehen</string>
 </resources>

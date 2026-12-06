@@ -302,4 +302,9 @@
     <string name="unnamed_channel">Canal sense nom</string>
     <string name="unnamed_title">Sense nom</string>
     <string name="series_fallback">Sèrie</string>
+    <string name="cast_to_tv">Envia a la tele</string>
+    <string name="cast_playing_on">Reproduint a %1$s</string>
+    <string name="cast_playback_format">La tele no pot reproduir el format d’aquest canal. Mira’l al mòbil o demana al teu proveïdor la sortida HLS (m3u8).</string>
+    <string name="cast_playback_load">La tele no ha pogut reproduir aquest canal. Alguns proveïdors bloquegen la reproducció en altres dispositius. Mira’l al mòbil o prova de duplicar la pantalla.</string>
+    <string name="cast_watch_on_phone">Mira-ho al mòbil</string>
 </resources>

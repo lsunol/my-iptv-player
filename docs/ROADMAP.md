@@ -17,9 +17,9 @@ is done, what is deliberately postponed, and what was discarded.
 - Neutral branding: a mint/violet play-and-signal mark, matching launcher icon
   and in-app header.
 - Apache-2.0/MIT dependency set, compatible with the repo license (GPLv3).
-- Release signing: the project release keystore lives in the git-ignored
-  `signing/` directory, and `app/build.gradle.kts` signs release builds from
-  `signing/keystore.properties` and fails fast when it is missing, so a release
+- Release signing: the shared dev.lluissunol release keystore lives outside the
+  repo in `~/.android-signing/dev.lluissunol/`, and `app/build.gradle.kts` signs
+  release builds from its `keystore.properties` and fails fast when it is missing, so a release
   build can never fall back to the debug key. First release-signed APK: 0.3.0.
 - **Xtream catalogue (Movies/Series)**: for Xtream lists the app also calls
   `player_api.php` (`get_vod_streams`, `get_series`, both category lists and the

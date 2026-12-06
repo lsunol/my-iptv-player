@@ -28,7 +28,21 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.material3.Button
+import androidx.compose.runtime.CompositionLocalProvider
+import android.view.View
+import androidx.media3.cast.MediaRouteButton
+import androidx.media3.common.DeviceInfo
+import androidx.media3.common.MediaMetadata
+import dev.lluissunol.iptv.player.castDeviceName
+import dev.lluissunol.iptv.player.castMimeType
+import dev.lluissunol.iptv.player.castPlaybackMessage
+import dev.lluissunol.iptv.player.createCastAwarePlayer
+import dev.lluissunol.iptv.player.endCastSession
+import dev.lluissunol.iptv.player.isCastable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +76,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -99,8 +112,14 @@ fun PlayerScreen(
     val configuration = LocalConfiguration.current
     var playbackError by remember { mutableStateOf<UiText?>(null) }
     var isFullscreen by rememberSaveable { mutableStateOf(false) }
+    // Mirrors PlayerView's own auto-hiding controller so the Compose overlays
+    // (mute/exit/cast row, muted badge) appear and disappear with it.
+    var controlsVisible by remember { mutableStateOf(true) }
+    val playerViewHolder = remember { arrayOfNulls<PlayerView>(1) }
+    var isCasting by remember { mutableStateOf(false) }
+    var castDevice by remember { mutableStateOf<String?>(null) }
 
-    val player = remember(channel.id) {
+    val exoPlayer = remember(channel.id) {
         val dataSourceFactory = DefaultHttpDataSource.Factory()
             .setUserAgent("OpenIPTV/0.1 (Android)")
             .setConnectTimeoutMs(20_000)
@@ -119,23 +138,63 @@ fun PlayerScreen(
             }
     }
 
+    // Wraps the local player so playback can move to a TV. Falls back to the
+    // local player itself when Cast is unavailable (e.g. no Play Services).
+    val player: Player = remember(exoPlayer) { createCastAwarePlayer(context, exoPlayer) }
+
     // Covers toggles after creation; the factory above covers creation itself,
     // which is why the player must never be rebuilt just because `muted` changed.
-    LaunchedEffect(player, muted) {
-        if (muted) player.mute() else player.unmute()
+    // Applied to the local player only: while casting, the TV's own volume
+    // rules and the badge/button are hidden; the saved choice is untouched.
+    LaunchedEffect(exoPlayer, muted) {
+        if (muted) exoPlayer.mute() else exoPlayer.unmute()
     }
 
     DisposableEffect(player) {
+        fun syncCasting() {
+            val remote = player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+            if (remote && !isCasting) {
+                castDevice = castDeviceName(context)
+                isFullscreen = false
+            }
+            isCasting = remote
+        }
+        syncCasting()
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                playbackError = error.userMessage()
+                playbackError = if (isCasting) {
+                    castPlaybackMessage(isCastable(channel.url))
+                } else {
+                    error.userMessage()
+                }
+            }
+
+            override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) {
+                syncCasting()
             }
         }
         player.addListener(listener)
         onDispose {
             player.removeListener(listener)
+            // stop() first: it also halts the TV; the Cast session itself stays
+            // open for the next channel.
+            player.stop()
             player.release()
+            if (player !== exoPlayer) exoPlayer.release()
         }
+    }
+
+    // Back on the phone after casting: resume if the local player was left idle.
+    var wasCasting by remember { mutableStateOf(false) }
+    LaunchedEffect(isCasting) {
+        if (wasCasting && !isCasting && exoPlayer.playbackState == Player.STATE_IDLE &&
+            exoPlayer.mediaItemCount > 0
+        ) {
+            playbackError = null
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+        }
+        wasCasting = isCasting
     }
 
     LaunchedEffect(channel.id) {
@@ -143,11 +202,8 @@ fun PlayerScreen(
         val item = MediaItem.Builder()
             .setUri(channel.url)
             .setMediaId(channel.id)
-            .apply {
-                if (channel.url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)) {
-                    setMimeType(MimeTypes.APPLICATION_M3U8)
-                }
-            }
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(channel.name).build())
+            .apply { castMimeType(channel.url)?.let { setMimeType(it) } }
             .build()
         player.setMediaItem(item)
         player.prepare()
@@ -155,7 +211,13 @@ fun PlayerScreen(
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        player.pause()
+        // Only the local output pauses; a TV keeps playing with the phone locked.
+        if (!isCasting) player.pause()
+    }
+
+    // Entering fullscreen forces the controls up so the overlays are visible.
+    LaunchedEffect(isFullscreen) {
+        if (isFullscreen) playerViewHolder[0]?.showController()
     }
 
     // Entering fullscreen forces the window to landscape. On some OEM builds
@@ -247,7 +309,8 @@ fun PlayerScreen(
                         }
                     },
                     actions = {
-                        MuteButton(muted = muted, onToggle = onToggleMute)
+                        CastButton()
+                        if (!isCasting) MuteButton(muted = muted, onToggle = onToggleMute)
                         IconButton(onClick = { isFullscreen = true }) {
                             Icon(
                                 imageVector = Icons.Default.Fullscreen,
@@ -272,15 +335,26 @@ fun PlayerScreen(
                         keepScreenOn = true
                         setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                         this.player = player
+                        setControllerVisibilityListener(
+                            PlayerView.ControllerVisibilityListener { visibility ->
+                                controlsVisible = visibility == View.VISIBLE
+                            }
+                        )
+                        controlsVisible = isControllerFullyVisible
+                        playerViewHolder[0] = this
                     }
                 },
                 update = { view -> view.player = player },
+                onRelease = {
+                    it.setControllerVisibilityListener(null as PlayerView.ControllerVisibilityListener?)
+                    playerViewHolder[0] = null
+                },
                 modifier = Modifier.fillMaxSize()
             )
 
             // Silence is deliberate, so it must never look like a broken stream:
             // a badge stays on screen for as long as the player is muted.
-            if (muted) {
+            if (muted && !isCasting && (!isFullscreen || controlsVisible)) {
                 MutedBadge(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -288,23 +362,55 @@ fun PlayerScreen(
                 )
             }
 
-            if (isFullscreen) {
-                Row(
+            if (isCasting) {
+                Box(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp),
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.cast_playing_on, castDevice.orEmpty()),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = isFullscreen && controlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopEnd)
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MuteButton(
-                        muted = muted,
-                        onToggle = onToggleMute,
-                        modifier = Modifier.background(
-                            Color.Black.copy(alpha = 0.45f),
-                            CircleShape
-                        ),
-                        tint = Color.White
-                    )
+                    CompositionLocalProvider(LocalContentColor provides Color.White) {
+                        CastButton(
+                            modifier = Modifier.background(
+                                Color.Black.copy(alpha = 0.45f),
+                                CircleShape
+                            )
+                        )
+                    }
+                    if (!isCasting) {
+                        MuteButton(
+                            muted = muted,
+                            onToggle = {
+                                onToggleMute()
+                                playerViewHolder[0]?.showController()
+                            },
+                            modifier = Modifier.background(
+                                Color.Black.copy(alpha = 0.45f),
+                                CircleShape
+                            ),
+                            tint = Color.White
+                        )
+                    }
                     IconButton(
                         onClick = { isFullscreen = false },
                         modifier = Modifier.background(
@@ -346,6 +452,19 @@ fun PlayerScreen(
                         ) {
                             Text(stringResource(R.string.retry))
                         }
+                        if (isCasting) {
+                            TextButton(
+                                onClick = {
+                                    playbackError = null
+                                    endCastSession(context)
+                                }
+                            ) {
+                                Text(
+                                    stringResource(R.string.cast_watch_on_phone),
+                                    color = Color.White
+                                )
+                            }
+                        }
                         TextButton(onClick = onBack) {
                             Text(stringResource(R.string.back), color = Color.White)
                         }
@@ -354,6 +473,16 @@ fun PlayerScreen(
             }
         }
     }
+}
+
+/**
+ * Cast route button. Media3's Compose button draws nothing until Cast is
+ * available, so it is simply absent without Google Play Services.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun CastButton(modifier: Modifier = Modifier) {
+    MediaRouteButton(modifier = modifier)
 }
 
 /**

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
+- Cast to a TV: the player has a Cast button (Media3 Cast, default receiver)
+  that moves playback to a Chromecast / Google TV and back. HLS and MP4 only;
+  other formats explain why they cannot be cast. Needs Google Play Services.
+- Fullscreen: the top-right buttons and the `Sin sonido` badge now hide and
+  show together with the player controls.
+
+## [1.0.0] - 2026-11-17
+
+First stable release.
+
 - Ratings are now visible: poster cells show the rating as `7/10` in the
   top-left corner, white and bold with a text shadow over a soft top gradient so
   it reads on bright artwork. It deliberately has no star (the favourite star is

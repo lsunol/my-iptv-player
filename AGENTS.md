@@ -69,7 +69,19 @@ In scope:
 - A mute toggle for playback, in the top bar and in fullscreen (approved
   2026-11-09). It scales only the app's own output: the phone's volume, its
   stream volumes and other apps' audio are never touched, and no volume slider
-  is offered. Muted is a persisted state, and it is shown on screen.
+  is offered. Muted is a persisted state, and it is shown on screen: in
+  fullscreen the `Sin sonido` badge appears and hides together with the player
+  controls (it returns with any tap), and while casting it is hidden because
+  the TV's volume applies.
+- **Chromecast** (explicit scope decision 2026-12-05, supersedes the
+  "Chromecast" item in the out-of-scope list): a Cast button in the player
+  (top bar and fullscreen row) using `media3-cast` 1.11.1 and the default
+  receiver. Only HLS (`.m3u8`) and MP4 are castable; raw `.ts` shows an
+  actionable message and nothing is sent. The TV receives the stream URL
+  (with any credentials it carries) and the title only. Cast depends on
+  Google Play Services; without it the button is absent and the app is
+  unaffected. No receiver of our own, no proxy, no queue or mini-controller.
+  Not verified on a real TV.
 - Rotation must not recreate the Activity or reconnect the player.
 - A release-signed APK published on GitHub Releases, plus a debug APK for
   development with `adb install`.
@@ -86,7 +98,7 @@ In scope:
 
 Out of scope for v1 (unless the user explicitly asks):
 
-- EPG/XMLTV, catch-up, recording, Chromecast, PiP, Android TV, downloads.
+- EPG/XMLTV, catch-up, recording, PiP, Android TV, downloads.
   EPG and radio overlay are researched in `docs/FEATURE_RESEARCH.md` and planned
   in `docs/ROADMAP.md`; they are not v1 scope.
 - Profiles, cloud sync, accounts, cross-list aggregation, recommendations.
@@ -185,7 +197,7 @@ Use this exact baseline unless an explicit decision changes it:
 | AGP | **8.13.2** | Max compileSdk 36 |
 | Kotlin | **2.2.21** | |
 | Compose BOM | **2026.06.01** | Compose UI 1.11.4, Material3 1.4.0 |
-| Media3 | **1.11.1** | Requires compileSdk 36 |
+| Media3 | **1.11.1** | Requires compileSdk 36; `media3-cast` uses the same version |
 | compileSdk / targetSdk | **36** | |
 | minSdk | **24** | Android 7.0+ |
 | JDK | **17** | `JAVA_HOME` already set to Temurin 17 |
