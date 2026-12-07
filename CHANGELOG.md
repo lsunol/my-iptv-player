@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-07
+
+- Send to TV: the Cast button is now a single "Send to TV" button that lists
+  Cast devices and DLNA/UPnP TVs found on the same Wi-Fi. Cast stays the default
+  for HLS and MP4; raw `.ts` goes over DLNA. A TV found by both protocols is
+  shown once only when the match is reliable, otherwise as "Name · Cast" and
+  "Name · DLNA". If Cast fails to load, the error offers "Try over DLNA"; there
+  is no automatic fallback. Needs no Google Play Services for DLNA. Not yet
+  verified on a real TV, so which formats a given Samsung TV plays is unknown.
+- New permissions: `CHANGE_WIFI_MULTICAST_STATE`, `ACCESS_NETWORK_STATE`,
+  `ACCESS_LOCAL_NETWORK` (normal / not enforced at target 36; no prompt).
+- Version 1.2.0 (versionCode 6).
+
 ## [1.1.0] - 2026-12-06
 
 - Cast to a TV: the player has a Cast button (Media3 Cast, default receiver)

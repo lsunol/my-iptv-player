@@ -307,4 +307,21 @@
     <string name="cast_playback_format">La tele no pot reproduir el format d’aquest canal. Mira’l al mòbil o demana al teu proveïdor la sortida HLS (m3u8).</string>
     <string name="cast_playback_load">La tele no ha pogut reproduir aquest canal. Alguns proveïdors bloquegen la reproducció en altres dispositius. Mira’l al mòbil o prova de duplicar la pantalla.</string>
     <string name="cast_watch_on_phone">Mira-ho al mòbil</string>
+
+    <!-- Send to TV (Cast + DLNA) -->
+    <string name="send_to_tv">Envia a la tele</string>
+    <string name="send_to_tv_searching">Cercant teles…</string>
+    <string name="send_to_tv_none">No s’ha trobat cap tele. Comprova que està encesa i a la mateixa Wi-Fi que el mòbil (no una xarxa de convidats) i torna a cercar.</string>
+    <string name="send_to_tv_search_again">Cerca de nou</string>
+    <string name="send_to_tv_unsupported">No pot reproduir el format d’aquest canal</string>
+    <string name="send_to_tv_stop">Deixa d’enviar</string>
+    <string name="send_to_tv_try_dlna">Prova per DLNA</string>
+    <string name="dlna_pause">Pausa</string>
+    <string name="dlna_resume">Reprèn</string>
+    <string name="dlna_sending_to">Enviant a %1$s…</string>
+    <string name="dlna_error_no_wifi">Connecta el mòbil a la mateixa Wi-Fi que la tele.</string>
+    <string name="dlna_error_rejected">La tele ha rebutjat el mòbil. Accepta l’avís a la tele o permet-ho a Configuració › General › Gestor de dispositius externs.</string>
+    <string name="dlna_error_unreachable">No s’ha pogut contactar amb la tele. Comprova que està encesa i a la mateixa Wi-Fi.</string>
+    <string name="dlna_error_stopped">La tele ha deixat de reproduir. Mira-ho al mòbil o torna a enviar el canal.</string>
+    <string name="dlna_error_command">La tele no ha acceptat l’ordre (codi %1$d). Apaga-la i torna-la a encendre o mira el canal al mòbil.</string>
 </resources>

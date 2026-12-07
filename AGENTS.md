@@ -82,6 +82,30 @@ In scope:
   Google Play Services; without it the button is absent and the app is
   unaffected. No receiver of our own, no proxy, no queue or mini-controller.
   Not verified on a real TV.
+- **DLNA/UPnP AV** (explicit scope decision 2026-12-06, extends the Chromecast
+  item): the player has ONE "Send to TV" button that lists Cast routes and
+  DLNA MediaRenderers. A TV found by both is grouped into one entry only when
+  the pairing is reliable (same IP, or the same unique name with no IP
+  contradicting it); otherwise two entries show their protocol ("Salón · Cast"
+  / "Salón · DLNA"). Default protocol: Cast for HLS/MP4, DLNA for raw `.ts`.
+  **No automatic fallback**: if Cast fails to load, the error offers a "Try
+  over DLNA" button. DLNA is a minimal own control point (SSDP + device
+  description + SOAP `AVTransport`: Stop, SetAVTransportURI, Play, Pause,
+  GetTransportInfo polled every 2.5 s; `GetProtocolInfo` to order MIME
+  candidates), no library, no new dependency, SAX for XML. Out of scope: media
+  server, proxy, transcoding, GENA events, RenderingControl (TV volume), seek,
+  queue, foreground service, Samsung/Tizen proprietary APIs. The TV downloads
+  the stream itself and receives the URL (with any credentials it carries) and
+  the title. Local-network rule: the device's `LOCATION` must be a private or
+  link-local IPv4 equal to the IP that answered, and every control URL must be
+  on the same host; OkHttp for DLNA never follows redirects. The local player
+  is `stop()`ped (not paused) while a TV plays, to free the provider's
+  connection. The chosen DLNA TV is remembered in memory only (next channel goes
+  straight to it; "Watch on phone" forgets it). **NOT VERIFIED on a real TV**:
+  the Samsung QE55QN95A did not answer during the probe, so which of `.m3u8`,
+  `.ts` and `.mp4` it actually plays, and which MIME candidate it accepts
+  (`application/vnd.apple.mpegurl` / `application/x-mpegURL`, `video/mp2t` /
+  `video/mpeg`, `video/mp4`), is unknown.
 - Rotation must not recreate the Activity or reconnect the player.
 - A release-signed APK published on GitHub Releases, plus a debug APK for
   development with `adb install`.
@@ -431,7 +455,9 @@ Read the matching skill before touching that area. Project skills live in
   paths such as `/live/USER/PASS/123.m3u8`, never log the full path; log host +
   channel id only.
 - The app makes network calls only to: the playlist URL, channel stream URLs,
-  and channel logos. No telemetry.
+  and channel logos, plus (DLNA) SSDP multicast on the local network and the
+  description/SOAP requests to a renderer on a private IPv4 address. No
+  telemetry.
 - HTTP cleartext is required because user-supplied IPTV lists commonly use
   `http://`. Enable it explicitly in the manifest and document the tradeoff.
   Never send app-generated secrets over cleartext.
@@ -595,6 +621,15 @@ Read the matching skill before touching that area. Project skills live in
   is now actionable. Not verified: physical phone, rotation, TalkBack, 2x font,
   heap with 100k titles.
 
+- **2026-12-06 — DLNA/UPnP AV (1.2.0), JVM only**: unit tests with synthetic
+  fixtures cover SSDP parsing, SAX device descriptions (nested renderer,
+  relative `controlURL`, DOCTYPE refusal), SOAP/DIDL escaping, MIME candidates,
+  local-network rules, the send sequence (714 → next MIME, 701 retry, 403,
+  early STOPPED) and Cast/DLNA grouping. Not verified: any real TV (the Samsung
+  QE55QN95A did not answer), a Chromecast regression after replacing the
+  `MediaRouteButton`, multicast on a real Wi-Fi, Android 16/17 local-network
+  protection, the Samsung permission prompt.
+
 ## Known traps
 
 1. **Cleartext HTTP**: without it, every `http://` playlist/stream fails with
@@ -620,3 +655,14 @@ Read the matching skill before touching that area. Project skills live in
    (worktree, subdirectory) use an absolute path. If the extension does not load
    in the child, it sends `free-first` to OpenRouter and fails with
    `400 free-first is not a valid model ID`.
+12. **SSDP on Android**: needs `CHANGE_WIFI_MULTICAST_STATE` and a held
+   `MulticastLock` while searching; bind the socket to the Wi-Fi `Network` so
+   multicast never leaves through mobile data. `NEARBY_WIFI_DEVICES` is not
+   needed (and would only add a useless prompt).
+13. **Samsung TVs** may ask for confirmation on the TV the first time a phone
+   controls it (Settings › General › External Device Manager). A 401/403 or
+   SOAP 606 is shown as that.
+14. **targetSdk 37** makes `ACCESS_LOCAL_NETWORK` a runtime permission; it is
+   declared now but not requested. Revisit before raising the target.
+15. **XML in JVM tests**: `XmlPullParser` is a stub there and fails; the DLNA
+   code uses SAX (`javax.xml.parsers`), which works on both.

@@ -306,4 +306,21 @@
     <string name="cast_playback_format">La tele no puede reproducir el formato de este canal. Míralo en el móvil o pide a tu proveedor la salida HLS (m3u8).</string>
     <string name="cast_playback_load">La tele no pudo reproducir este canal. Algunos proveedores bloquean la reproducción en otros dispositivos. Míralo en el móvil o prueba a duplicar la pantalla.</string>
     <string name="cast_watch_on_phone">Ver en el móvil</string>
+
+    <!-- Send to TV (Cast + DLNA) -->
+    <string name="send_to_tv">Enviar a la tele</string>
+    <string name="send_to_tv_searching">Buscando teles…</string>
+    <string name="send_to_tv_none">No se ha encontrado ninguna tele. Comprueba que está encendida y en la misma Wi-Fi que el móvil (no una red de invitados) y vuelve a buscar.</string>
+    <string name="send_to_tv_search_again">Buscar otra vez</string>
+    <string name="send_to_tv_unsupported">No puede reproducir el formato de este canal</string>
+    <string name="send_to_tv_stop">Dejar de enviar</string>
+    <string name="send_to_tv_try_dlna">Probar por DLNA</string>
+    <string name="dlna_pause">Pausar</string>
+    <string name="dlna_resume">Reanudar</string>
+    <string name="dlna_sending_to">Enviando a %1$s…</string>
+    <string name="dlna_error_no_wifi">Conecta el móvil a la misma Wi-Fi que la tele.</string>
+    <string name="dlna_error_rejected">La tele rechazó el móvil. Acepta el aviso en la tele o permítelo en Ajustes › General › Administrador de dispositivos externos.</string>
+    <string name="dlna_error_unreachable">No se pudo contactar con la tele. Comprueba que está encendida y en la misma Wi-Fi.</string>
+    <string name="dlna_error_stopped">La tele dejó de reproducir. Míralo en el móvil o vuelve a enviar el canal.</string>
+    <string name="dlna_error_command">La tele no aceptó la orden (código %1$d). Apágala y vuelve a encenderla o mira el canal en el móvil.</string>
 </resources>

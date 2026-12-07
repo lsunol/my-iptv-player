@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>
+<u:GetProtocolInfoResponse xmlns:u="urn:schemas-upnp-org:service:ConnectionManager:1">
+<Source></Source>
+<Sink>http-get:*:video/mp4:*,http-get:*:video/mp2t:DLNA.ORG_PN=MPEG_TS_HD_NA,rtsp-rtp-udp:*:audio/L16:*,http-get:*:application/x-mpegURL:*</Sink>
+</u:GetProtocolInfoResponse></s:Body></s:Envelope>

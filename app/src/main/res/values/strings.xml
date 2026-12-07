@@ -316,4 +316,25 @@
     <string name="cast_playback_format">The TV can’t play this channel’s format. Watch it on the phone, or ask your provider for HLS (m3u8) output.</string>
     <string name="cast_playback_load">The TV couldn’t play this channel. Some providers block playback on other devices. Watch it on the phone or try screen mirroring.</string>
     <string name="cast_watch_on_phone">Watch on phone</string>
+
+    <!-- Send to TV (Cast + DLNA) -->
+    <string name="send_to_tv">Send to TV</string>
+    <string name="send_to_tv_searching">Looking for TVs…</string>
+    <string name="send_to_tv_none">No TVs found. Check that the TV is on and on the same Wi-Fi as this phone (not a guest network), then search again.</string>
+    <string name="send_to_tv_search_again">Search again</string>
+    <string name="send_to_tv_unsupported">Can’t play this channel’s format</string>
+    <string name="send_to_tv_stop">Stop sending</string>
+    <string name="send_to_tv_try_dlna">Try over DLNA</string>
+    <string name="dlna_pause">Pause</string>
+    <string name="dlna_resume">Resume</string>
+    <string name="dlna_sending_to">Sending to %1$s…</string>
+    <string name="dlna_error_no_wifi">Connect the phone to the same Wi-Fi as the TV.</string>
+    <string name="dlna_error_rejected">The TV rejected the phone. Accept the prompt on the TV, or allow it in Settings › General › External Device Manager.</string>
+    <string name="dlna_error_unreachable">Couldn’t reach the TV. Check that it is on and on the same Wi-Fi.</string>
+    <string name="dlna_error_stopped">The TV stopped playing. Watch on the phone or send the channel again.</string>
+    <string name="dlna_error_command">The TV didn’t accept the command (code %1$d). Turn it off and on again, or watch the channel on the phone.</string>
+    <string name="tv_protocol_cast" translatable="false">Cast</string>
+    <string name="tv_protocol_dlna" translatable="false">DLNA</string>
+    <string name="tv_entry_label" translatable="false">%1$s · %2$s</string>
+    <string name="tv_both_protocols" translatable="false">Cast · DLNA</string>
 </resources>

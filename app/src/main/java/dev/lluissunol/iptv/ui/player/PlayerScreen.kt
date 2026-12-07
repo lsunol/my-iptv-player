@@ -34,7 +34,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.material3.Button
 import androidx.compose.runtime.CompositionLocalProvider
 import android.view.View
-import androidx.media3.cast.MediaRouteButton
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaMetadata
 import dev.lluissunol.iptv.player.castDeviceName
@@ -43,6 +42,12 @@ import dev.lluissunol.iptv.player.castPlaybackMessage
 import dev.lluissunol.iptv.player.createCastAwarePlayer
 import dev.lluissunol.iptv.player.endCastSession
 import dev.lluissunol.iptv.player.isCastable
+import dev.lluissunol.iptv.OpenTvApplication
+import dev.lluissunol.iptv.player.TvProtocol
+import dev.lluissunol.iptv.player.dlna.DlnaMedia
+import dev.lluissunol.iptv.player.dlna.DlnaPlayback
+import dev.lluissunol.iptv.player.dlna.DlnaRenderer
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -118,6 +123,20 @@ fun PlayerScreen(
     val playerViewHolder = remember { arrayOfNulls<PlayerView>(1) }
     var isCasting by remember { mutableStateOf(false) }
     var castDevice by remember { mutableStateOf<String?>(null) }
+    val dlna = remember { (context.applicationContext as OpenTvApplication).dlnaSession }
+    val dlnaState by dlna.playback.collectAsState()
+    val dlnaDevice = when (val st = dlnaState) {
+        is DlnaPlayback.Sending -> st.device
+        is DlnaPlayback.Playing -> st.device
+        is DlnaPlayback.Paused -> st.device
+        else -> null
+    }
+    val dlnaFailed = dlnaState as? DlnaPlayback.Failed
+    val isOnTv = isCasting || dlnaDevice != null
+    var sheetOpen by remember { mutableStateOf(false) }
+    var preferDlna by remember { mutableStateOf(false) }
+    // Set when Cast failed to load, which earns the "Try over DLNA" offer.
+    var castLoadFailed by remember { mutableStateOf(false) }
 
     val exoPlayer = remember(channel.id) {
         val dataSourceFactory = DefaultHttpDataSource.Factory()
@@ -163,6 +182,7 @@ fun PlayerScreen(
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 playbackError = if (isCasting) {
+                    castLoadFailed = true
                     castPlaybackMessage(isCastable(channel.url))
                 } else {
                     error.userMessage()
@@ -197,6 +217,30 @@ fun PlayerScreen(
         wasCasting = isCasting
     }
 
+    // Phone takes over again after DLNA: the local player was stopped (not
+    // paused) to free the provider connection, so prepare it again.
+    fun watchOnPhone() {
+        dlna.forget()
+        dlna.stop()
+        playbackError = null
+        if (!isCasting && exoPlayer.mediaItemCount > 0) {
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+        }
+    }
+
+    fun sendToDlna(target: DlnaRenderer) {
+        if (isCasting) endCastSession(context)
+        playbackError = null
+        castLoadFailed = false
+        exoPlayer.stop()
+        isFullscreen = false
+        dlna.send(target, channel.url, channel.name)
+    }
+
+    // Leaving the screen stops the TV; the chosen TV is remembered in memory.
+    DisposableEffect(Unit) { onDispose { dlna.stop() } }
+
     LaunchedEffect(channel.id) {
         playbackError = null
         val item = MediaItem.Builder()
@@ -206,14 +250,22 @@ fun PlayerScreen(
             .apply { castMimeType(channel.url)?.let { setMimeType(it) } }
             .build()
         player.setMediaItem(item)
-        player.prepare()
-        player.playWhenReady = true
+        val remembered = dlna.current
+        if (remembered != null && !isCasting && DlnaMedia.classify(channel.url) != null) {
+            // Same TV as the previous channel: skip local playback entirely.
+            sendToDlna(remembered)
+        } else {
+            player.prepare()
+            player.playWhenReady = true
+        }
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         // Only the local output pauses; a TV keeps playing with the phone locked.
-        if (!isCasting) player.pause()
+        dlna.setForeground(false)
+        if (!isCasting && dlnaDevice == null) player.pause()
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { dlna.setForeground(true) }
 
     // Entering fullscreen forces the controls up so the overlays are visible.
     LaunchedEffect(isFullscreen) {
@@ -309,8 +361,8 @@ fun PlayerScreen(
                         }
                     },
                     actions = {
-                        CastButton()
-                        if (!isCasting) MuteButton(muted = muted, onToggle = onToggleMute)
+                        SendToTvButton(active = isOnTv, onClick = { preferDlna = false; sheetOpen = true })
+                        if (!isOnTv) MuteButton(muted = muted, onToggle = onToggleMute)
                         IconButton(onClick = { isFullscreen = true }) {
                             Icon(
                                 imageVector = Icons.Default.Fullscreen,
@@ -354,7 +406,7 @@ fun PlayerScreen(
 
             // Silence is deliberate, so it must never look like a broken stream:
             // a badge stays on screen for as long as the player is muted.
-            if (muted && !isCasting && (!isFullscreen || controlsVisible)) {
+            if (muted && !isOnTv && (!isFullscreen || controlsVisible)) {
                 MutedBadge(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -378,6 +430,40 @@ fun PlayerScreen(
                 }
             }
 
+            if (dlnaDevice != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val sending = dlnaState is DlnaPlayback.Sending
+                        Text(
+                            text = stringResource(
+                                if (sending) R.string.dlna_sending_to else R.string.cast_playing_on,
+                                dlnaDevice.name
+                            ),
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center
+                        )
+                        if (!sending) {
+                            val paused = dlnaState is DlnaPlayback.Paused
+                            TextButton(onClick = { if (paused) dlna.resume() else dlna.pause() }) {
+                                Text(
+                                    stringResource(if (paused) R.string.dlna_resume else R.string.dlna_pause),
+                                    color = Color.White
+                                )
+                            }
+                        }
+                        TextButton(onClick = { watchOnPhone() }) {
+                            Text(stringResource(R.string.cast_watch_on_phone), color = Color.White)
+                        }
+                    }
+                }
+            }
+
             AnimatedVisibility(
                 visible = isFullscreen && controlsVisible,
                 enter = fadeIn(),
@@ -390,14 +476,16 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CompositionLocalProvider(LocalContentColor provides Color.White) {
-                        CastButton(
+                        SendToTvButton(
+                            active = isOnTv,
+                            onClick = { preferDlna = false; sheetOpen = true },
                             modifier = Modifier.background(
                                 Color.Black.copy(alpha = 0.45f),
                                 CircleShape
                             )
                         )
                     }
-                    if (!isCasting) {
+                    if (!isOnTv) {
                         MuteButton(
                             muted = muted,
                             onToggle = {
@@ -427,7 +515,7 @@ fun PlayerScreen(
                 }
             }
 
-            playbackError?.let { message ->
+            (playbackError ?: dlnaFailed?.message)?.let { message ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -446,11 +534,32 @@ fun PlayerScreen(
                         Button(
                             onClick = {
                                 playbackError = null
-                                player.prepare()
-                                player.playWhenReady = true
+                                if (dlnaFailed != null) {
+                                    dlna.send(dlnaFailed.device, channel.url, channel.name)
+                                } else {
+                                    player.prepare()
+                                    player.playWhenReady = true
+                                }
                             }
                         ) {
                             Text(stringResource(R.string.retry))
+                        }
+                        // Never automatic: the user decides to switch protocol.
+                        if (isCasting && castLoadFailed && DlnaMedia.classify(channel.url) != null) {
+                            TextButton(
+                                onClick = {
+                                    playbackError = null
+                                    preferDlna = true
+                                    sheetOpen = true
+                                }
+                            ) {
+                                Text(stringResource(R.string.send_to_tv_try_dlna), color = Color.White)
+                            }
+                        }
+                        if (dlnaFailed != null) {
+                            TextButton(onClick = { watchOnPhone() }) {
+                                Text(stringResource(R.string.cast_watch_on_phone), color = Color.White)
+                            }
                         }
                         if (isCasting) {
                             TextButton(
@@ -473,16 +582,32 @@ fun PlayerScreen(
             }
         }
     }
-}
 
-/**
- * Cast route button. Media3's Compose button draws nothing until Cast is
- * available, so it is simply absent without Google Play Services.
- */
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-private fun CastButton(modifier: Modifier = Modifier) {
-    MediaRouteButton(modifier = modifier)
+    if (sheetOpen) {
+        SendToTvSheet(
+            dlna = dlna,
+            channelUrl = channel.url,
+            onTv = isOnTv,
+            preferDlna = preferDlna,
+            onSelect = { entry, protocol ->
+                sheetOpen = false
+                when (protocol) {
+                    TvProtocol.CAST -> {
+                        dlna.forget()
+                        dlna.stop()
+                        entry.cast?.let { selectCastRoute(context, it) }
+                    }
+                    TvProtocol.DLNA -> entry.dlna?.let { sendToDlna(it) }
+                }
+            },
+            onStopSending = {
+                sheetOpen = false
+                if (isCasting) endCastSession(context)
+                if (dlnaDevice != null) watchOnPhone()
+            },
+            onDismiss = { sheetOpen = false }
+        )
+    }
 }
 
 /**

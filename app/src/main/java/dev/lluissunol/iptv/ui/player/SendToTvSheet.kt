@@ -1,0 +1,219 @@
+package dev.lluissunol.iptv.ui.player
+
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.mediarouter.media.MediaRouteSelector
+import androidx.mediarouter.media.MediaRouter
+import com.google.android.gms.cast.CastDevice
+import com.google.android.gms.cast.CastMediaControlIntent
+import dev.lluissunol.iptv.R
+import dev.lluissunol.iptv.i18n.asString
+import dev.lluissunol.iptv.player.CastCandidate
+import dev.lluissunol.iptv.player.TvEntry
+import dev.lluissunol.iptv.player.TvProtocol
+import dev.lluissunol.iptv.player.TvTargets
+import dev.lluissunol.iptv.player.dlna.DlnaKind
+import dev.lluissunol.iptv.player.dlna.DlnaSearchState
+import dev.lluissunol.iptv.player.dlna.DlnaSession
+
+/** The single "Send to TV" entry point; opens [SendToTvSheet]. */
+@Composable
+internal fun SendToTvButton(active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            imageVector = Icons.Default.Cast,
+            contentDescription = stringResource(R.string.send_to_tv),
+            tint = if (active) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current
+        )
+    }
+}
+
+private fun castSelector(): MediaRouteSelector = MediaRouteSelector.Builder()
+    .addControlCategory(
+        CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
+    )
+    .build()
+
+/** Cast routes in range while the picker is open. Empty when Cast cannot run on this device. */
+@Composable
+private fun rememberCastRoutes(): State<List<CastCandidate>> {
+    val context = LocalContext.current
+    val routes = remember { mutableStateOf<List<CastCandidate>>(emptyList()) }
+    DisposableEffect(Unit) {
+        val router = runCatching { MediaRouter.getInstance(context.applicationContext) }.getOrNull()
+        val selector = runCatching { castSelector() }.getOrNull()
+        if (router == null || selector == null) {
+            return@DisposableEffect onDispose { }
+        }
+        fun refresh() {
+            routes.value = router.routes
+                .filter { it.isEnabled && it.matchesSelector(selector) }
+                .map { r ->
+                    @Suppress("DEPRECATION")
+                    val ip = runCatching { CastDevice.getFromBundle(r.extras)?.inetAddress?.hostAddress }.getOrNull()
+                    CastCandidate(r.id, r.name, ip, r)
+                }
+        }
+        val callback = object : MediaRouter.Callback() {
+            override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
+            override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
+            override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
+        }
+        runCatching {
+            router.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
+            refresh()
+        }
+        onDispose { runCatching { router.removeCallback(callback) } }
+    }
+    return routes
+}
+
+/** Selects the Cast route of [entry]; the CastPlayer then takes over. */
+internal fun selectCastRoute(context: Context, candidate: CastCandidate) {
+    val route = candidate.handle as? MediaRouter.RouteInfo ?: return
+    runCatching { MediaRouter.getInstance(context.applicationContext).selectRoute(route) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SendToTvSheet(
+    dlna: DlnaSession,
+    channelUrl: String,
+    onTv: Boolean,
+    preferDlna: Boolean,
+    onSelect: (TvEntry, TvProtocol) -> Unit,
+    onStopSending: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val kind = remember(channelUrl) { dev.lluissunol.iptv.player.dlna.DlnaMedia.classify(channelUrl) }
+    val search by dlna.search.collectAsState()
+    val castRoutes by rememberCastRoutes()
+
+    LaunchedEffect(Unit) { dlna.startSearch() }
+    DisposableEffect(Unit) { onDispose { dlna.stopSearch() } }
+
+    val dlnaDevices = (search as? DlnaSearchState.Done)?.devices.orEmpty()
+    val entries = remember(castRoutes, dlnaDevices) { TvTargets.merge(castRoutes, dlnaDevices) }
+    val searching = search is DlnaSearchState.Searching
+    val error = (search as? DlnaSearchState.Done)?.error
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.send_to_tv), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(12.dp))
+
+            if (onTv) {
+                OutlinedButton(onClick = onStopSending, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.send_to_tv_stop))
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
+            if (searching) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.send_to_tv_searching), style = MaterialTheme.typography.bodyMedium)
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                items(entries, key = { it.key }) { entry ->
+                    TvRow(entry, kind, preferDlna, onSelect)
+                }
+            }
+
+            if (!searching && entries.isEmpty()) {
+                Text(
+                    text = (error?.asString()) ?: stringResource(R.string.send_to_tv_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (!searching) {
+                TextButton(onClick = { dlna.startSearch() }) {
+                    Text(stringResource(R.string.send_to_tv_search_again))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvRow(entry: TvEntry, kind: DlnaKind?, preferDlna: Boolean, onSelect: (TvEntry, TvProtocol) -> Unit) {
+    val protocol = TvTargets.protocolFor(entry, kind, preferDlna)
+    val enabled = protocol != null
+    val title = if (entry.grouped) {
+        entry.name
+    } else {
+        stringResource(
+            R.string.tv_entry_label,
+            entry.name,
+            stringResource(if (entry.cast != null) R.string.tv_protocol_cast else R.string.tv_protocol_dlna)
+        )
+    }
+    val subtitle = when {
+        !enabled -> stringResource(R.string.send_to_tv_unsupported)
+        entry.grouped -> stringResource(R.string.tv_both_protocols)
+        else -> listOfNotNull(entry.dlna?.manufacturer, entry.dlna?.model).joinToString(" ")
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button) { onSelect(entry, protocol!!) }
+            .padding(vertical = 12.dp)
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+        )
+        if (subtitle.isNotEmpty()) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

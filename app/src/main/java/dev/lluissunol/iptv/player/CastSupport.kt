@@ -9,6 +9,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.lluissunol.iptv.R
 import dev.lluissunol.iptv.i18n.UiText
+import dev.lluissunol.iptv.player.dlna.DlnaKind
+import dev.lluissunol.iptv.player.dlna.DlnaMedia
 
 /**
  * MIME type to hand to a receiver for [url], or null when the default Cast
@@ -16,13 +18,10 @@ import dev.lluissunol.iptv.i18n.UiText
  * has no MPEG-TS demuxer for raw `.ts` and an extension-less URL is a guess.
  * The query string is ignored so Xtream-style `...m3u8?token=` still matches.
  */
-internal fun castMimeType(url: String): String? {
-    val path = url.substringBefore('#').substringBefore('?')
-    return when {
-        path.endsWith(".m3u8", ignoreCase = true) -> MimeTypes.APPLICATION_M3U8
-        path.endsWith(".mp4", ignoreCase = true) -> MimeTypes.VIDEO_MP4
-        else -> null
-    }
+internal fun castMimeType(url: String): String? = when (DlnaMedia.classify(url)) {
+    DlnaKind.HLS -> MimeTypes.APPLICATION_M3U8
+    DlnaKind.MP4 -> MimeTypes.VIDEO_MP4
+    else -> null
 }
 
 internal fun isCastable(url: String): Boolean = castMimeType(url) != null

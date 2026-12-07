@@ -303,4 +303,21 @@
     <string name="cast_playback_format">Der Fernseher kann das Format dieses Kanals nicht abspielen. Sieh ihn auf dem Handy oder frag deinen Anbieter nach HLS-Ausgabe (m3u8).</string>
     <string name="cast_playback_load">Der Fernseher konnte diesen Kanal nicht abspielen. Manche Anbieter sperren die Wiedergabe auf anderen Geräten. Sieh ihn auf dem Handy oder versuche die Bildschirmspiegelung.</string>
     <string name="cast_watch_on_phone">Auf dem Handy ansehen</string>
+
+    <!-- Send to TV (Cast + DLNA) -->
+    <string name="send_to_tv">An den Fernseher senden</string>
+    <string name="send_to_tv_searching">Suche nach Fernsehern…</string>
+    <string name="send_to_tv_none">Kein Fernseher gefunden. Prüfe, ob er eingeschaltet und im selben WLAN wie dieses Telefon ist (kein Gastnetz), und suche erneut.</string>
+    <string name="send_to_tv_search_again">Erneut suchen</string>
+    <string name="send_to_tv_unsupported">Das Format dieses Kanals wird nicht unterstützt</string>
+    <string name="send_to_tv_stop">Senden beenden</string>
+    <string name="send_to_tv_try_dlna">Über DLNA versuchen</string>
+    <string name="dlna_pause">Pause</string>
+    <string name="dlna_resume">Fortsetzen</string>
+    <string name="dlna_sending_to">Senden an %1$s…</string>
+    <string name="dlna_error_no_wifi">Verbinde das Telefon mit demselben WLAN wie den Fernseher.</string>
+    <string name="dlna_error_rejected">Der Fernseher hat das Telefon abgelehnt. Bestätige die Meldung am Fernseher oder erlaube es unter Einstellungen › Allgemein › Externer Gerätemanager.</string>
+    <string name="dlna_error_unreachable">Der Fernseher ist nicht erreichbar. Prüfe, ob er eingeschaltet und im selben WLAN ist.</string>
+    <string name="dlna_error_stopped">Der Fernseher hat die Wiedergabe beendet. Schau auf dem Telefon oder sende den Kanal erneut.</string>
+    <string name="dlna_error_command">Der Fernseher hat den Befehl nicht akzeptiert (Code %1$d). Schalte ihn aus und wieder ein oder schau den Kanal auf dem Telefon.</string>
 </resources>

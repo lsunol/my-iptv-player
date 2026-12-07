@@ -37,7 +37,8 @@ place by a release-signed build.
 6. Keep the last working list on disk; opening the app does not re-download it.
    **Actualizar** refreshes it, and a failed refresh keeps the old list.
 7. Mark channels as favorites and open a per-category **Favoritos** screen.
-8. Cast a channel to a Chromecast / Google TV from the player (HLS and MP4).
+8. Send a channel to a TV from the player: Cast (Chromecast / Google TV, HLS and
+   MP4) or DLNA/UPnP (smart TVs on the same Wi-Fi, including raw `.ts`).
 9. Use provider-supplied channel logos when they exist; otherwise show a
    generated initial. No brand logos are bundled.
 
@@ -155,6 +156,15 @@ cable/port, unlock the phone, or use wireless debugging (`adb pair` +
   for Xtream providers contains your credentials, and other devices on your
   network that can join the Cast session may see it. Only HLS and MP4 streams
   can be cast. Some providers block playback on other devices.
+- **DLNA / UPnP** (the other half of "Send to TV") needs no Google service:
+  the app searches your local network (SSDP multicast) for TVs and sends the
+  stream URL to the one you choose, which then downloads the stream itself.
+  The phone and the TV must be on the **same Wi-Fi** (not a guest network, no
+  client isolation). The TV receives the URL, which for Xtream providers
+  contains your credentials, and the channel title. The app only talks to
+  devices on private addresses of your own network, and only when the picker is
+  open or a channel is being sent. Samsung TVs may ask you to accept the phone
+  on the TV the first time.
 - Local playlists live in `local/` and are never committed.
 - Playlist credentials are redacted from logs and errors.
 - HTTP cleartext is enabled because user-supplied IPTV lists commonly use

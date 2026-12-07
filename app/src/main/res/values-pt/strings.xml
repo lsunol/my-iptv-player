@@ -307,4 +307,21 @@
     <string name="cast_playback_format">A TV não consegue reproduzir o formato deste canal. Veja-o no telemóvel ou peça ao fornecedor a saída HLS (m3u8).</string>
     <string name="cast_playback_load">A TV não conseguiu reproduzir este canal. Alguns fornecedores bloqueiam a reprodução noutros dispositivos. Veja-o no telemóvel ou experimente espelhar o ecrã.</string>
     <string name="cast_watch_on_phone">Ver no telemóvel</string>
+
+    <!-- Send to TV (Cast + DLNA) -->
+    <string name="send_to_tv">Enviar para a TV</string>
+    <string name="send_to_tv_searching">A procurar TVs…</string>
+    <string name="send_to_tv_none">Nenhuma TV encontrada. Verifique se está ligada e na mesma rede Wi-Fi do telemóvel (não uma rede de convidados) e procure novamente.</string>
+    <string name="send_to_tv_search_again">Procurar novamente</string>
+    <string name="send_to_tv_unsupported">O formato deste canal não é suportado</string>
+    <string name="send_to_tv_stop">Parar o envio</string>
+    <string name="send_to_tv_try_dlna">Tentar por DLNA</string>
+    <string name="dlna_pause">Pausar</string>
+    <string name="dlna_resume">Retomar</string>
+    <string name="dlna_sending_to">A enviar para %1$s…</string>
+    <string name="dlna_error_no_wifi">Ligue o telemóvel à mesma rede Wi-Fi da TV.</string>
+    <string name="dlna_error_rejected">A TV recusou o telemóvel. Aceite o aviso na TV ou permita-o em Definições › Geral › Gestor de dispositivos externos.</string>
+    <string name="dlna_error_unreachable">Não foi possível contactar a TV. Verifique se está ligada e na mesma rede Wi-Fi.</string>
+    <string name="dlna_error_stopped">A TV parou a reprodução. Veja no telemóvel ou envie o canal novamente.</string>
+    <string name="dlna_error_command">A TV não aceitou o comando (código %1$d). Desligue-a e volte a ligá-la ou veja o canal no telemóvel.</string>
 </resources>

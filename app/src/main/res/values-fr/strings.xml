@@ -307,4 +307,21 @@
     <string name="cast_playback_format">La télé ne peut pas lire le format de cette chaîne. Regardez-la sur le téléphone ou demandez à votre fournisseur une sortie HLS (m3u8).</string>
     <string name="cast_playback_load">La télé n’a pas pu lire cette chaîne. Certains fournisseurs bloquent la lecture sur d’autres appareils. Regardez-la sur le téléphone ou essayez la recopie d’écran.</string>
     <string name="cast_watch_on_phone">Regarder sur le téléphone</string>
+
+    <!-- Send to TV (Cast + DLNA) -->
+    <string name="send_to_tv">Envoyer à la télé</string>
+    <string name="send_to_tv_searching">Recherche de téléviseurs…</string>
+    <string name="send_to_tv_none">Aucun téléviseur trouvé. Vérifiez qu’il est allumé et sur le même Wi-Fi que ce téléphone (pas un réseau invité), puis relancez la recherche.</string>
+    <string name="send_to_tv_search_again">Rechercher à nouveau</string>
+    <string name="send_to_tv_unsupported">Le format de cette chaîne n’est pas pris en charge</string>
+    <string name="send_to_tv_stop">Arrêter l’envoi</string>
+    <string name="send_to_tv_try_dlna">Essayer via DLNA</string>
+    <string name="dlna_pause">Pause</string>
+    <string name="dlna_resume">Reprendre</string>
+    <string name="dlna_sending_to">Envoi vers %1$s…</string>
+    <string name="dlna_error_no_wifi">Connectez le téléphone au même Wi-Fi que la télé.</string>
+    <string name="dlna_error_rejected">La télé a refusé le téléphone. Acceptez l’invite sur la télé ou autorisez-le dans Paramètres › Général › Gestionnaire d’appareils externes.</string>
+    <string name="dlna_error_unreachable">Impossible de joindre la télé. Vérifiez qu’elle est allumée et sur le même Wi-Fi.</string>
+    <string name="dlna_error_stopped">La télé a arrêté la lecture. Regardez sur le téléphone ou renvoyez la chaîne.</string>
+    <string name="dlna_error_command">La télé n’a pas accepté la commande (code %1$d). Éteignez-la puis rallumez-la, ou regardez la chaîne sur le téléphone.</string>
 </resources>

@@ -198,6 +198,26 @@ single advanced "User-Agent" field in settings, not per channel.
 5. Test: play → back → play another; rotate; background/foreground; airplane
    mode during playback; HTTP 403 channel.
 
+## Send to TV (Cast + DLNA)
+
+One "Send to TV" button (`SendToTvSheet`) lists Cast routes (MediaRouter, default
+receiver) and DLNA renderers (`player/dlna/`, own SSDP + SOAP AVTransport
+control point, no library).
+
+| URL path | Cast | DLNA MIME candidates (tried in order; sink-advertised first) |
+|---|---|---|
+| `.m3u8` | yes (default) | `application/vnd.apple.mpegurl`, `application/x-mpegURL` |
+| `.ts` | no (message, nothing sent) | `video/mp2t`, `video/mpeg` (default for `.ts`) |
+| `.mp4` | yes (default) | `video/mp4` |
+| no/other extension | no | not sent |
+
+- protocolInfo: `http-get:*:<mime>:DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=0170...`, no `DLNA.ORG_PN`.
+- Sequence: `Stop` (error ignored) → `SetAVTransportURI` (714 → next MIME) → `Play` (701 → retry once) → poll `GetTransportInfo` every 2.5 s while the screen is started.
+- While a TV plays, call `exoPlayer.stop()` (not `pause()`) to release the provider connection; "Watch on phone" re-`prepare()`s it.
+- No automatic Cast→DLNA fallback; Cast load failures offer "Try over DLNA".
+- **NOT VERIFIED on a real TV** (Samsung QE55QN95A did not answer): which formats and which MIME work on Samsung/Tizen is unknown. If Tizen will not play HLS natively, HLS stays out of DLNA (a proxy is out of scope).
+- XML is parsed with SAX, never `XmlPullParser` (a stub on the JVM unit-test classpath); DOCTYPE is refused.
+
 ## Common traps
 
 - Creating `ExoPlayer` inside a composable without `remember` → a new player per
