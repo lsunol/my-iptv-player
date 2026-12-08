@@ -94,6 +94,12 @@ import dev.lluissunol.iptv.data.PickerEntry
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.lluissunol.iptv.OpenTvApplication
+import dev.lluissunol.iptv.ui.player.TvDestinationSheet
+import dev.lluissunol.iptv.ui.player.TvDestinationStrip
+import dev.lluissunol.iptv.ui.player.stopSendingToTv
 import dev.lluissunol.iptv.data.UNNAMED_CHANNEL
 import dev.lluissunol.iptv.data.UNNAMED_SERIES
 import dev.lluissunol.iptv.data.UNNAMED_TITLE
@@ -152,6 +158,17 @@ internal fun PlaylistScreen(
     // enabled, so back at the playlist root leaves the app.
     BackHandler(enabled = state.searchMode) { onCloseSearch() }
 
+    // The TV destination lives in the Application, so rotation or a language
+    // change never loses it; only the sheet's open flag is screen state.
+    val context = LocalContext.current
+    val destination = remember { (context.applicationContext as OpenTvApplication).tvDestination }
+    val activeTv by destination.active.collectAsStateWithLifecycle()
+    val stripDismissed by destination.stripDismissed.collectAsStateWithLifecycle()
+    var tvSheetOpen by rememberSaveable { mutableStateOf(false) }
+    if (tvSheetOpen) {
+        TvDestinationSheet(active = activeTv, onDismiss = { tvSheetOpen = false })
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.systemBars,
@@ -160,6 +177,8 @@ internal fun PlaylistScreen(
                 state = state,
                 onShowLists = onShowLists,
                 onRefresh = onRefresh,
+                activeTv = activeTv,
+                onTvClick = { tvSheetOpen = true },
                 onShowFavorites = onShowFavorites,
                 onEditActiveList = onEditActiveList,
                 onOpenSearch = onOpenSearch,
@@ -169,11 +188,15 @@ internal fun PlaylistScreen(
             )
         }
     ) { padding ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        activeTv?.takeIf { !stripDismissed }?.let { target ->
+            TvDestinationStrip(
+                target = target,
+                onWatchOnPhone = { stopSendingToTv(context, destination) },
+                onClose = destination::dismissStrip
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.playlist == null) {
                 ListLoadPane(
                     state = state,
@@ -201,6 +224,7 @@ internal fun PlaylistScreen(
                     onRetry = onRetry
                 )
             }
+        }
         }
     }
 }

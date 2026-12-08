@@ -106,6 +106,16 @@ In scope:
   `.ts` and `.mp4` it actually plays, and which MIME candidate it accepts
   (`application/vnd.apple.mpegurl` / `application/x-mpegURL`, `video/mp2t` /
   `video/mpeg`, `video/mp4`), is unknown.
+- **TV destination in the list screens** (explicit scope decision 2026-12-09,
+  1.4.0, UI only; extends "Send to TV"): `TvDestination` (in `OpenTvApplication`)
+  is the one state of "which TV gets the next channel" over Cast, DLNA and the
+  Samsung app, with one `stopAndForget()` (also behind the player's "Watch on
+  phone"). The list top bar has an always-visible TV button (outline = phone,
+  filled + brand tint = a TV; opens the same `SendToTvSheet`, which from a list
+  only picks and remembers the TV, sending nothing) and a closable one-line
+  "Sending to <TV> · Watch on phone" strip (closing it does not stop sending).
+  Refresh moved to the overflow menu. No new protocol, permission or dependency.
+  Not verified on a real TV or device.
 - **TV app target (Samsung/Tizen)** (explicit scope decision 2026-12-08, 1.3.0,
   extends the DLNA item; **channel route VERIFIED on a Samsung QE55QN95A on 2026-12-08; cold launch not tried**): a third
   destination in the "Send to TV" sheet, labelled "<TV name> · App IPTV", shown

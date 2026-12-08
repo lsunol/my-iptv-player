@@ -41,6 +41,7 @@ import dev.lluissunol.iptv.player.castDeviceName
 import dev.lluissunol.iptv.player.castMimeType
 import dev.lluissunol.iptv.player.castPlaybackMessage
 import dev.lluissunol.iptv.player.createCastAwarePlayer
+import dev.lluissunol.iptv.player.TvKind
 import dev.lluissunol.iptv.player.endCastSession
 import dev.lluissunol.iptv.player.isCastable
 import dev.lluissunol.iptv.OpenTvApplication
@@ -127,6 +128,8 @@ fun PlayerScreen(
     val playerViewHolder = remember { arrayOfNulls<PlayerView>(1) }
     var isCasting by remember { mutableStateOf(false) }
     var castDevice by remember { mutableStateOf<String?>(null) }
+    val destination = remember { (context.applicationContext as OpenTvApplication).tvDestination }
+    val activeTv by destination.active.collectAsState()
     val dlna = remember { (context.applicationContext as OpenTvApplication).dlnaSession }
     val dlnaState by dlna.playback.collectAsState()
     val dlnaDevice = when (val st = dlnaState) {
@@ -232,15 +235,9 @@ fun PlayerScreen(
     // Phone takes over again after DLNA: the local player was stopped (not
     // paused) to free the provider connection, so prepare it again.
     fun watchOnPhone() {
-        // The TV app has no stop event: it keeps pulling the stream until the remote's Back.
-        val tizenWasActive = tizenState !is TizenPlayback.Idle
-        dlna.forget()
-        dlna.stop()
-        tizen.forget()
-        tizen.stop()
-        if (tizenWasActive) {
-            Toast.makeText(context, R.string.tizen_release_hint, Toast.LENGTH_LONG).show()
-        }
+        // One shared action (also behind the list screens' strip): stops Cast,
+        // DLNA and the TV app, forgets the TV, and explains the TV app's Back hint.
+        stopSendingToTv(context, destination)
         playbackError = null
         if (!isCasting && exoPlayer.mediaItemCount > 0) {
             exoPlayer.prepare()
@@ -254,6 +251,7 @@ fun PlayerScreen(
         castLoadFailed = false
         exoPlayer.stop()
         isFullscreen = false
+        destination.activate(TvKind.DLNA, target.name)
         dlna.send(target, channel.url, channel.name)
     }
 
@@ -265,6 +263,7 @@ fun PlayerScreen(
         castLoadFailed = false
         exoPlayer.stop()
         isFullscreen = false
+        destination.activate(TvKind.TIZEN, target.name)
         tizen.send(target, TizenRequest.of(channel))
     }
 
@@ -622,10 +621,7 @@ fun PlayerScreen(
                         }
                         if (isCasting) {
                             TextButton(
-                                onClick = {
-                                    playbackError = null
-                                    endCastSession(context)
-                                }
+                                onClick = { watchOnPhone() }
                             ) {
                                 Text(
                                     stringResource(R.string.cast_watch_on_phone),
@@ -648,6 +644,7 @@ fun PlayerScreen(
             tizen = tizen,
             channelUrl = channel.url,
             onTv = isOnTv,
+            activeName = activeTv?.let { tvDisplayName(it) },
             preferDlna = preferDlna,
             onSelect = { entry, protocol ->
                 sheetOpen = false
@@ -657,11 +654,14 @@ fun PlayerScreen(
                         dlna.stop()
                         tizen.forget()
                         tizen.stop()
+                        destination.clear(TvKind.DLNA)
+                        destination.clear(TvKind.TIZEN)
                         entry.cast?.let { selectCastRoute(context, it) }
                     }
                     TvProtocol.DLNA -> entry.dlna?.let {
                         tizen.forget()
                         tizen.stop()
+                        destination.clear(TvKind.TIZEN)
                         sendToDlna(it)
                     }
                 }
@@ -672,8 +672,7 @@ fun PlayerScreen(
             },
             onStopSending = {
                 sheetOpen = false
-                if (isCasting) endCastSession(context)
-                if (dlnaDevice != null || tizenTarget != null) watchOnPhone()
+                if (isOnTv || activeTv != null) watchOnPhone()
             },
             onDismiss = { sheetOpen = false }
         )

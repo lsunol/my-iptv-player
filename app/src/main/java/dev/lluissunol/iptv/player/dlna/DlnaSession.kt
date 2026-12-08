@@ -285,6 +285,11 @@ internal class DlnaSession(
         DlnaPlayback.Idle -> null
     }
 
+    /** Remembers [device] (picked before any channel) so the next channel goes to it. */
+    fun remember(device: DlnaRenderer) {
+        current = device
+    }
+
     /** Forget the remembered TV (used when the user switches to Cast). */
     fun forget() {
         current = null

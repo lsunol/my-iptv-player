@@ -6,6 +6,8 @@ import coil.ImageLoaderFactory
 import dev.lluissunol.iptv.data.ImageHostHealth
 import dev.lluissunol.iptv.data.PlaylistRepository
 import dev.lluissunol.iptv.data.SettingsStore
+import dev.lluissunol.iptv.player.TvDestination
+import dev.lluissunol.iptv.player.endCastSession
 import dev.lluissunol.iptv.player.dlna.AndroidLanNetworks
 import dev.lluissunol.iptv.player.dlna.DlnaClient
 import dev.lluissunol.iptv.player.dlna.DlnaSession
@@ -55,6 +57,19 @@ class OpenTvApplication : Application(), ImageLoaderFactory {
     internal val tizenSession: TizenSession by lazy {
         val clients = TizenClients(AndroidLanNetworks(this))
         TizenSession(TizenHttpClient(clients), TizenWsConnector(clients))
+    }
+
+    /**
+     * The one "where does playback go" state over Cast, DLNA and the Samsung
+     * app. Lives here so the list screens and the player share it and rotation
+     * never loses it.
+     */
+    internal val tvDestination: TvDestination by lazy {
+        TvDestination(
+            stopCast = { endCastSession(this) },
+            stopDlna = { dlnaSession.stop(); dlnaSession.forget() },
+            stopTizen = { tizenSession.stop(); tizenSession.forget() }
+        )
     }
 
     val settingsStore: SettingsStore by lazy { SettingsStore(this) }

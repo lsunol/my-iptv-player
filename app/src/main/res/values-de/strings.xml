@@ -338,4 +338,12 @@
     <string name="tizen_error_network">Der Fernseher hat die Verbindung zum Stream verloren (%1$s). Prüfe das Netzwerk des Fernsehers und versuche es erneut.</string>
     <string name="tizen_error_generic">Die IPTV-App auf dem Fernseher hat einen Fehler gemeldet (%1$s). Versuche es erneut oder sieh auf dem Telefon.</string>
     <string name="tizen_release_hint">Drücke auf der Fernbedienung des Fernsehers „Zurück“, um den Kanal freizugeben</string>
+
+    <!-- TV destination (1.4.0) -->
+    <string name="tv_sending_to">Senden an %1$s</string>
+    <string name="send_to_tv_active_cd">Senden an %1$s. Zum Verwalten tippen</string>
+    <string name="send_to_tv_change">Fernseher wechseln</string>
+    <string name="tv_strip_close">Ausblenden</string>
+    <string name="tv_unnamed">Fernseher</string>
+    <string name="send_to_tv_browse_hint">Wähle einen Fernseher. Der nächste Kanal, den du öffnest, läuft dort.</string>
 </resources>

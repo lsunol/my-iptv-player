@@ -16,6 +16,10 @@ import dev.lluissunol.iptv.R
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import dev.lluissunol.iptv.OpenTvApplication
+import dev.lluissunol.iptv.player.observeCastSessions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +48,14 @@ fun OpenTvApp(viewModel: PlaylistViewModel = viewModel()) {
     // jump a list-layout user to the top.
     val vodListState = rememberLazyListState()
     val scrollVersions = remember { ScrollVersions() }
+
+    // Keeps the app-wide TV destination in step with Cast sessions started or
+    // ended anywhere (list, player, the system's own Cast dialog).
+    val appContext = LocalContext.current.applicationContext
+    DisposableEffect(appContext) {
+        val stop = observeCastSessions(appContext, (appContext as OpenTvApplication).tvDestination)
+        onDispose(stop)
+    }
     val actions = remember(viewModel) {
         CatalogActions(
             onSort = viewModel::setSort,

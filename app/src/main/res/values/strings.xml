@@ -356,4 +356,12 @@
     <string name="tizen_error_network">The TV lost the connection to the stream (%1$s). Check the TV’s network and try again.</string>
     <string name="tizen_error_generic">The IPTV app on the TV reported an error (%1$s). Try again or watch it on the phone.</string>
     <string name="tizen_release_hint">Press Back on the TV remote to release the channel on the TV</string>
+
+    <!-- TV destination (1.4.0) -->
+    <string name="tv_sending_to">Sending to %1$s</string>
+    <string name="send_to_tv_active_cd">Sending to %1$s. Tap to manage</string>
+    <string name="send_to_tv_change">Change TV</string>
+    <string name="tv_strip_close">Hide</string>
+    <string name="tv_unnamed">TV</string>
+    <string name="send_to_tv_browse_hint">Choose a TV. The next channel you open plays there.</string>
 </resources>

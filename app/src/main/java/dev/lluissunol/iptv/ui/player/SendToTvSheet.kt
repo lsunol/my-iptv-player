@@ -133,15 +133,19 @@ internal fun selectCastRoute(context: Context, candidate: CastCandidate) {
 internal fun SendToTvSheet(
     dlna: DlnaSession,
     tizen: TizenSession,
-    channelUrl: String,
+    /** The channel to be sent, or null when the sheet opens from a list (only picks the TV). */
+    channelUrl: String?,
     onTv: Boolean,
+    /** Name of the TV in use, shown in the header with the "Watch on phone" button. */
+    activeName: String? = null,
     preferDlna: Boolean,
     onSelect: (TvEntry, TvProtocol) -> Unit,
     onSelectTizen: (TizenTarget) -> Unit,
     onStopSending: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val kind = remember(channelUrl) { dev.lluissunol.iptv.player.dlna.DlnaMedia.classify(channelUrl) }
+    val browse = channelUrl == null
+    val kind = remember(channelUrl) { channelUrl?.let { dev.lluissunol.iptv.player.dlna.DlnaMedia.classify(it) } }
     val search by dlna.search.collectAsState()
     val context = LocalContext.current
 
@@ -191,13 +195,36 @@ internal fun SendToTvSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.send_to_tv), style = MaterialTheme.typography.titleLarge)
+            Text(
+                if (onTv && activeName != null) {
+                    stringResource(R.string.tv_sending_to, activeName)
+                } else {
+                    stringResource(R.string.send_to_tv)
+                },
+                style = MaterialTheme.typography.titleLarge
+            )
             Spacer(Modifier.height(12.dp))
 
             if (onTv) {
                 OutlinedButton(onClick = onStopSending, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.send_to_tv_stop))
+                    Text(
+                        stringResource(
+                            if (activeName != null) R.string.cast_watch_on_phone else R.string.send_to_tv_stop
+                        )
+                    )
                 }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.send_to_tv_change),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (browse && permission == PERM_OK) {
+                Text(
+                    stringResource(R.string.send_to_tv_browse_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(8.dp))
             }
 
@@ -235,7 +262,7 @@ internal fun SendToTvSheet(
 
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 items(entries, key = { it.key }) { entry ->
-                    TvRow(entry, kind, preferDlna, onSelect)
+                    TvRow(entry, kind, preferDlna, browse, onSelect)
                 }
                 items(tizenTargets, key = { "tizen:" + it.ip }) { target ->
                     TizenRow(target, onSelectTizen)
@@ -276,8 +303,14 @@ private fun openAppSettings(context: Context) {
 }
 
 @Composable
-private fun TvRow(entry: TvEntry, kind: DlnaKind?, preferDlna: Boolean, onSelect: (TvEntry, TvProtocol) -> Unit) {
-    val protocol = TvTargets.protocolFor(entry, kind, preferDlna)
+private fun TvRow(
+    entry: TvEntry,
+    kind: DlnaKind?,
+    preferDlna: Boolean,
+    browse: Boolean,
+    onSelect: (TvEntry, TvProtocol) -> Unit
+) {
+    val protocol = if (browse) TvTargets.protocolForBrowse(entry) else TvTargets.protocolFor(entry, kind, preferDlna)
     val enabled = protocol != null
     val title = if (entry.grouped) {
         entry.name

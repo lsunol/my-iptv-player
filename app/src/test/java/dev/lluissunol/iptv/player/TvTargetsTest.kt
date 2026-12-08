@@ -56,4 +56,13 @@ class TvTargetsTest {
         assertEquals(TvProtocol.DLNA, TvTargets.protocolFor(dlnaOnly, DlnaKind.TS))
         assertNull(TvTargets.protocolFor(dlnaOnly, null))
     }
+
+    @Test fun browsePicksCastWhenOfferedElseDlna() {
+        val c = cast("c", "Salón")
+        val d = dlna("d", "Salón", "192.168.1.9")
+        assertEquals(TvProtocol.CAST, TvTargets.protocolForBrowse(TvEntry("Salón", c, d)))
+        assertEquals(TvProtocol.CAST, TvTargets.protocolForBrowse(TvEntry("Salón", c, null)))
+        assertEquals(TvProtocol.DLNA, TvTargets.protocolForBrowse(TvEntry("Salón", null, d)))
+        assertNull(TvTargets.protocolForBrowse(TvEntry("Salón", null, null)))
+    }
 }

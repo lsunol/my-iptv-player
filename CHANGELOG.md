@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-08
+
+- **Send to TV, easy to undo:** the list screens (Live, Movies, Series, All) now have an always-visible TV button in the top bar. Without a TV it opens "Send to TV" so you can pick one before opening a channel (nothing is sent yet; the next channel you open plays there). With a TV selected the icon is filled and tinted, announces "Sending to <TV>" to TalkBack, and opens the sheet with "Watch on phone" and the list to change TV. A discreet one-line strip under the bar ("Sending to <TV> · Watch on phone") does the same in one tap; its X only hides the strip (it does not stop sending) and it comes back when a TV is selected again. One shared action stops Cast, DLNA or the Samsung app session and forgets the TV, and the player's "Watch on phone" uses it too. The state lives in the Application, so rotation and language changes keep it.
+- **Refresh** moved into the overflow menu (it keeps its spinner there, plus a ring around the menu button and the progress line while a refresh runs).
+- Texts in all 7 languages. Version 1.4.0 (versionCode 10). Not verified on a real TV.
+
 ## [1.3.0] - 2026-12-08
 
 - **Send to TV, Samsung app:** new destination "<TV name> · App IPTV" for the Open IPTV app on a Samsung (Tizen) TV. It appears next to Cast/DLNA when the app answers on the TV's local API and plays any format (`.m3u8`, `.ts`, mp4...) with the TV's native player, so providers that block DLNA clients work. The phone connects a WebSocket channel, and if the app is open it plays the channel straight away (changing channel is instant); if it is closed it launches it (about 9 s). The TV's errors are shown in plain words. Verified on a Samsung QE55QN95A (2026-12-08), including a cold launch, with no prompt on the TV. The TV receives the URL (with credentials) and the title over the LAN.

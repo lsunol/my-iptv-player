@@ -428,6 +428,11 @@ internal class TizenSession(
         _playback.value = TizenPlayback.Idle
     }
 
+    /** Remembers [target] (picked before any channel) so the next channel goes to it. */
+    fun remember(target: TizenTarget) {
+        current = target
+    }
+
     /** Forget the remembered TV (the user went back to the phone or picked another route). */
     fun forget() {
         current = null

@@ -77,3 +77,36 @@ private object IptvTransferCallback : CastPlayer.TransferCallback {
         CastPlayer.TransferCallback.DEFAULT.transferState(sourcePlayer, targetPlayer)
     }
 }
+
+/**
+ * Keeps [destination] in step with the Cast session: a started or resumed
+ * session makes that TV the destination, an ended one clears it. Never throws
+ * (no Play Services means no sessions). Returns a function that unregisters.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+internal fun observeCastSessions(context: Context, destination: TvDestination): () -> Unit {
+    val cast = try {
+        Cast.getSingletonInstance(context.applicationContext).also { if (it.needsInitialization()) it.initialize() }
+    } catch (_: Exception) {
+        return {}
+    }
+    fun started(session: com.google.android.gms.cast.framework.CastSession) {
+        val name = runCatching { session.castDevice?.friendlyName }.getOrNull().orEmpty()
+        destination.activate(TvKind.CAST, name)
+    }
+    val listener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
+        override fun onSessionStarting(session: com.google.android.gms.cast.framework.CastSession) = Unit
+        override fun onSessionStarted(session: com.google.android.gms.cast.framework.CastSession, sessionId: String) = started(session)
+        override fun onSessionStartFailed(session: com.google.android.gms.cast.framework.CastSession, error: Int) = Unit
+        override fun onSessionEnding(session: com.google.android.gms.cast.framework.CastSession) = Unit
+        override fun onSessionEnded(session: com.google.android.gms.cast.framework.CastSession, error: Int) =
+            destination.clear(TvKind.CAST)
+        override fun onSessionResuming(session: com.google.android.gms.cast.framework.CastSession, sessionId: String) = Unit
+        override fun onSessionResumed(session: com.google.android.gms.cast.framework.CastSession, wasSuspended: Boolean) = started(session)
+        override fun onSessionResumeFailed(session: com.google.android.gms.cast.framework.CastSession, error: Int) = Unit
+        override fun onSessionSuspended(session: com.google.android.gms.cast.framework.CastSession, reason: Int) = Unit
+    }
+    runCatching { cast.addSessionManagerListener(listener) }
+    runCatching { cast.currentCastSession?.let { started(it) } }
+    return { runCatching { cast.removeSessionManagerListener(listener) } }
+}

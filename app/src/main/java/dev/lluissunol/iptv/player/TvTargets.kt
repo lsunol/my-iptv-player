@@ -50,6 +50,17 @@ internal object TvTargets {
         return out.sortedBy { norm(it.name) }
     }
 
+    /**
+     * Protocol for a TV picked from the list, before any channel exists: Cast
+     * when the TV offers it (the usual HLS/MP4 default), otherwise DLNA. The
+     * channel opened next still decides what it can play.
+     */
+    fun protocolForBrowse(entry: TvEntry): TvProtocol? = when {
+        entry.cast != null -> TvProtocol.CAST
+        entry.dlna != null -> TvProtocol.DLNA
+        else -> null
+    }
+
     fun castable(kind: DlnaKind?) = kind == DlnaKind.HLS || kind == DlnaKind.MP4
 
     /**

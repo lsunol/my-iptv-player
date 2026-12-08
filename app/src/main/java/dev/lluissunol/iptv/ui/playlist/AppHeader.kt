@@ -76,6 +76,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lluissunol.iptv.R
+import dev.lluissunol.iptv.player.ActiveTvTarget
+import dev.lluissunol.iptv.ui.player.TvDestinationButton
 import dev.lluissunol.iptv.ui.HeaderLayout
 import dev.lluissunol.iptv.ui.UpdatedDay
 import dev.lluissunol.iptv.ui.UpdatedWhen
@@ -118,6 +120,8 @@ internal fun AppHeader(
     state: UiState,
     onShowLists: () -> Unit,
     onRefresh: () -> Unit,
+    activeTv: ActiveTvTarget?,
+    onTvClick: () -> Unit,
     onShowFavorites: () -> Unit,
     onEditActiveList: () -> Unit,
     onOpenSearch: () -> Unit,
@@ -282,35 +286,28 @@ internal fun AppHeader(
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = onRefresh,
-                                enabled = !state.isLoading
-                            ) {
-                                if (state.isLoading) {
-                                    val loadingCd = stringResource(R.string.refreshing_cd)
-                                    CircularProgressIndicator(
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .clearAndSetSemantics { contentDescription = loadingCd },
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                } else {
+                        }
+                        TvDestinationButton(active = activeTv, onClick = onTvClick)
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    // Refresh lives in the menu; the ring keeps "refreshing" visible while it is closed.
+                                    if (state.isLoading && hasPlaylist) {
+                                        val loadingCd = stringResource(R.string.refreshing_cd)
+                                        CircularProgressIndicator(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clearAndSetSemantics { contentDescription = loadingCd },
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                     Icon(
-                                        imageVector = Icons.Default.Refresh,
-                                        contentDescription = stringResource(R.string.refresh),
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = stringResource(R.string.more_options),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                            }
-                        }
-                        Box {
-                            IconButton(onClick = { menuOpen = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.more_options),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                             DropdownMenu(
                                 expanded = menuOpen,
@@ -318,6 +315,27 @@ internal fun AppHeader(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 modifier = Modifier.widthIn(min = 200.dp)
                             ) {
+                                if (hasPlaylist) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.refresh), style = MaterialTheme.typography.labelLarge) },
+                                        leadingIcon = {
+                                            if (state.isLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(18.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            } else {
+                                                Icon(Icons.Default.Refresh, contentDescription = null)
+                                            }
+                                        },
+                                        enabled = !state.isLoading,
+                                        onClick = {
+                                            menuOpen = false
+                                            onRefresh()
+                                        }
+                                    )
+                                }
                                 if (favoritesInOverflow && hasPlaylist) {
                                     OverflowItem(Icons.Default.Star, stringResource(R.string.favorites)) {
                                         menuOpen = false

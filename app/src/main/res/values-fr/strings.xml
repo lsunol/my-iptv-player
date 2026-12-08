@@ -342,4 +342,12 @@
     <string name="tizen_error_network">Le téléviseur a perdu la connexion au flux (%1$s). Vérifiez le réseau du téléviseur et réessayez.</string>
     <string name="tizen_error_generic">L’appli IPTV du téléviseur a signalé une erreur (%1$s). Réessayez ou regardez-la sur le téléphone.</string>
     <string name="tizen_release_hint">Appuyez sur Retour sur la télécommande du téléviseur pour libérer la chaîne</string>
+
+    <!-- TV destination (1.4.0) -->
+    <string name="tv_sending_to">Envoi vers %1$s</string>
+    <string name="send_to_tv_active_cd">Envoi vers %1$s. Touchez pour gérer</string>
+    <string name="send_to_tv_change">Changer de téléviseur</string>
+    <string name="tv_strip_close">Masquer</string>
+    <string name="tv_unnamed">téléviseur</string>
+    <string name="send_to_tv_browse_hint">Choisissez un téléviseur. La prochaine chaîne ouverte y sera lue.</string>
 </resources>

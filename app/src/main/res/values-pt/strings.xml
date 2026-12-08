@@ -342,4 +342,12 @@
     <string name="tizen_error_network">O televisor perdeu a ligação à emissão (%1$s). Verifique a rede do televisor e tente novamente.</string>
     <string name="tizen_error_generic">A app IPTV do televisor reportou um erro (%1$s). Tente novamente ou veja-a no telemóvel.</string>
     <string name="tizen_release_hint">Prima Voltar no comando do televisor para libertar o canal</string>
+
+    <!-- TV destination (1.4.0) -->
+    <string name="tv_sending_to">A enviar para %1$s</string>
+    <string name="send_to_tv_active_cd">A enviar para %1$s. Toque para gerir</string>
+    <string name="send_to_tv_change">Mudar de televisor</string>
+    <string name="tv_strip_close">Ocultar</string>
+    <string name="tv_unnamed">televisor</string>
+    <string name="send_to_tv_browse_hint">Escolha um televisor. O próximo canal que abrir será reproduzido lá.</string>
 </resources>
