@@ -47,19 +47,21 @@ internal class TizenClients(private val lan: LanNetworkSource?) {
         .followSslRedirects(false)
         .build()
 
-    private val cache = HashMap<Triple<Boolean, Boolean, Network?>, OkHttpClient>()
+    private val cache = HashMap<Pair<Triple<Boolean, Boolean, Boolean>, Network?>, OkHttpClient>()
 
     /** [socket] keeps a WebSocket open (no read timeout, ping to hold the NAT). */
     @Synchronized
-    fun client(ip: String, trustAll: Boolean = false, socket: Boolean = false): OkHttpClient {
+    fun client(ip: String, trustAll: Boolean = false, socket: Boolean = false, slow: Boolean = false): OkHttpClient {
         if (!LocalNetwork.isLocalIpv4(ip)) throw IOException("Not a local address")
         val network = if (lan == null) null else lan.networkFor(ip)
             ?: throw DlnaException(UiText.of(R.string.dlna_error_no_wifi))
-        return cache.getOrPut(Triple(trustAll, socket, network)) { build(network, trustAll, socket) }
+        return cache.getOrPut(Triple(trustAll, socket, slow) to network) { build(network, trustAll, socket, slow) }
     }
 
-    private fun build(network: Network?, trustAll: Boolean, socket: Boolean): OkHttpClient {
+    private fun build(network: Network?, trustAll: Boolean, socket: Boolean, slow: Boolean): OkHttpClient {
         var b = base.newBuilder()
+        // The launch POST answers after ~5-6 s on a real TV.
+        if (slow) b = b.readTimeout(15, TimeUnit.SECONDS)
         if (network != null) b = b.socketFactory(network.socketFactory)
         if (socket) b = b.readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(15, TimeUnit.SECONDS)
         if (trustAll) b = trustAllForPrivateHost(b)
@@ -86,14 +88,14 @@ internal class TizenClients(private val lan: LanNetworkSource?) {
 
 internal class TizenHttpClient(private val clients: TizenClients) : TizenHttp {
     override suspend fun get(url: String): HttpReply =
-        execute(url, Request.Builder().url(url).get().build())
+        execute(url, Request.Builder().url(url).get().build(), slow = false)
 
     override suspend fun post(url: String, json: String): HttpReply =
-        execute(url, Request.Builder().url(url).post(json.toRequestBody("application/json".toMediaType())).build())
+        execute(url, Request.Builder().url(url).post(json.toRequestBody("application/json".toMediaType())).build(), slow = true)
 
-    private suspend fun execute(url: String, request: Request): HttpReply {
+    private suspend fun execute(url: String, request: Request, slow: Boolean): HttpReply {
         val ip = DeviceDescription.hostOf(url) ?: throw IOException("Bad address")
-        val response = clients.client(ip).newCall(request).await()
+        val response = clients.client(ip, slow = slow).newCall(request).await()
         response.use {
             val source = it.body?.source() ?: return HttpReply(it.code, "")
             source.request(MAX_BODY)

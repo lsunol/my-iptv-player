@@ -82,7 +82,15 @@ class TizenProtocolTest {
             TizenProtocol.parseEvent("""{"event":"cast.status","data":{"id":"x1","state":"error","code":"NETWORK"}}""")
         )
         assertEquals(TizenEvent.Ready, TizenProtocol.parseEvent("""{"event":"cast.ready","data":"{\"v\":1}"}"""))
-        assertEquals(TizenEvent.Connect, TizenProtocol.parseEvent("""{"event":"ms.channel.connect","data":{}}"""))
+        assertEquals(TizenEvent.Connect(false), TizenProtocol.parseEvent("""{"event":"ms.channel.connect","data":{}}"""))
+        assertEquals(
+            TizenEvent.Connect(true),
+            TizenProtocol.parseEvent("""{"event":"ms.channel.connect","data":{"id":"c","clients":[{"id":"a","isHost":false},{"id":"b","isHost":true}]}}""")
+        )
+        assertEquals(
+            TizenEvent.Connect(false),
+            TizenProtocol.parseEvent("""{"event":"ms.channel.connect","data":"{\"clients\":[{\"isHost\":false}]}"}""")
+        )
         assertEquals(TizenEvent.Unauthorized, TizenProtocol.parseEvent("""{"event":"ms.channel.unauthorized"}"""))
         assertEquals(TizenEvent.Other, TizenProtocol.parseEvent("not json"))
     }

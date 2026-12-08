@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** HTTP towards the TV (REST API on :8001). Local IPv4 only, no redirects. */
 internal interface TizenHttp {
@@ -73,11 +74,16 @@ internal sealed interface TizenPlayback {
 
 internal data class TizenTiming(
     val connectMs: Long = 4_000,
+    /** Wait for `cast.ready` after `cast.hello` when `clients[]` shows no host. */
+    val readyMs: Long = 2_000,
     val ackMs: Long = 3_000,
+    /** Wait for the app to come up on the channel after the launch POST (which answers in ~5-6 s). */
     val launchMs: Long = 20_000,
     val pollMs: Long = 1_500,
     val pollTries: Int = 6
 )
+
+private const val SLICE_MS = 250L
 
 private class TizenFailure(val text: UiText) : Exception()
 
@@ -88,7 +94,11 @@ private sealed interface Outcome {
 
 /**
  * Sends a channel to the Open IPTV app on a Samsung TV (contract section 5).
- * PROVISIONAL, not verified on a real TV. Never logs a stream URL.
+ * Flow VERIFIED on a Samsung QE55QN95A (2026-12-08) through the channel route: the
+ * channel connects without a TV prompt, `cast.hello` -> `cast.ready`, `cast.play` ->
+ * `cast.ack` + `cast.status playing`. `GET /applications/<id>` reports `running:false`
+ * even with the app open, so it only detects "installed". The cold-launch POST (slow,
+ * ~5-6 s) has NOT been tried with the app closed. Never logs a stream URL.
  */
 internal class TizenSession(
     private val http: TizenHttp,
@@ -115,6 +125,7 @@ internal class TizenSession(
     private var sendJob: Job? = null
     private var monitorJob: Job? = null
     private var detectJob: Job? = null
+    private var postJob: Job? = null
 
     // ---- detection -------------------------------------------------------
 
@@ -203,11 +214,11 @@ internal class TizenSession(
             closeConn()
         }
 
-        val info = try {
-            val reply = http.get(TizenProtocol.appUrl(target.ip))
-            when (reply.code) {
+        // GET only tells whether the app is installed: its `running` flag is unreliable.
+        try {
+            when (http.get(TizenProtocol.appUrl(target.ip)).code) {
                 404 -> throw TizenFailure(UiText.of(R.string.tizen_error_not_installed))
-                200 -> TizenProtocol.parseAppInfo(reply.body)
+                200 -> Unit
                 else -> throw noAck()
             }
         } catch (e: IOException) {
@@ -215,49 +226,37 @@ internal class TizenSession(
             throw noAck()
         }
 
-        val (channel, readySeen) = connect(target.ip)
-        channel?.send(TizenProtocol.hello()) // provokes a cast.ready from an app already connected
-        if (channel != null && info.running && info.visible) {
-            DlnaLog.info("tizen send: via channel (app in foreground)")
+        val (channel, hostSeen) = connect(target.ip)
+        if (channel == null) return coldLaunchWithoutChannel(target, payload)
+        channel.send(TizenProtocol.hello()) // provokes cast.ready from an app already connected
+        val hostThere = hostSeen || awaitReady(channel, timing.readyMs)
+        if (hostThere) {
+            DlnaLog.info("tizen send: via channel (app connected)")
             channel.send(TizenProtocol.play(payload))
             val o = awaitOutcome(channel, id, timing.ackMs) ?: run { closeConn(); throw noAck() }
             return channel to o
         }
 
-        // App not in the foreground: launch it with the payload as the body.
-        DlnaLog.info("tizen send: launch POST (running=${info.running})")
-        val reply = try {
-            http.post(TizenProtocol.appUrl(target.ip), payload)
-        } catch (e: IOException) {
-            DlnaLog.warn("tizen launch", e, target.ip)
-            closeConn()
-            throw noAck()
-        }
-        if (reply.code !in 200..299) {
-            DlnaLog.info("tizen launch: HTTP ${reply.code}")
-            closeConn()
-            throw noAck()
-        }
-        channel?.send(TizenProtocol.hello())
-        if (channel == null) {
-            // No acknowledgements without the channel: the app running is the only evidence.
-            repeat(timing.pollTries) {
-                delay(timing.pollMs)
-                val running = try {
-                    TizenProtocol.parseAppInfo(http.get(TizenProtocol.appUrl(target.ip)).body).running
-                } catch (e: IOException) {
-                    false
+        // Nobody on the channel: launch the app with the payload as the body. The POST
+        // answers slowly (~5-6 s), so it runs beside the channel, which keeps listening.
+        DlnaLog.info("tizen send: launch POST")
+        val postFailed = AtomicBoolean(false)
+        postJob?.cancel()
+        postJob = scope.launch {
+            try {
+                val reply = http.post(TizenProtocol.appUrl(target.ip), payload)
+                if (reply.code !in 200..299) {
+                    DlnaLog.info("tizen launch: HTTP ${reply.code}")
+                    postFailed.set(true)
                 }
-                if (running) return null to Outcome.Ok
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DlnaLog.warn("tizen launch", e, target.ip)
+                postFailed.set(true)
             }
-            throw noAck()
         }
-        var outcome = awaitLaunch(channel, id, readySeen)
-        if (outcome == null) {
-            DlnaLog.info("tizen send: no ack after launch, fallback cast.play")
-            channel.send(TizenProtocol.play(payload)) // same id: the TV ignores a duplicate
-            outcome = awaitOutcome(channel, id, timing.ackMs)
-        }
+        val outcome = awaitLaunch(channel, id, payload) { postFailed.get() }
         if (outcome == null) {
             closeConn()
             throw noAck()
@@ -265,9 +264,37 @@ internal class TizenSession(
         return channel to outcome
     }
 
+    /** No channel at all (ws and wss refused): POST and look at `running`, the only evidence left. */
+    private suspend fun coldLaunchWithoutChannel(target: TizenTarget, payload: String): Pair<TizenChannel?, Outcome> {
+        DlnaLog.info("tizen send: launch POST without channel")
+        val reply = try {
+            http.post(TizenProtocol.appUrl(target.ip), payload)
+        } catch (e: IOException) {
+            DlnaLog.warn("tizen launch", e, target.ip)
+            throw noAck()
+        }
+        if (reply.code !in 200..299) {
+            DlnaLog.info("tizen launch: HTTP ${reply.code}")
+            throw noAck()
+        }
+        repeat(timing.pollTries) {
+            delay(timing.pollMs)
+            val running = try {
+                TizenProtocol.parseAppInfo(http.get(TizenProtocol.appUrl(target.ip)).body).running
+            } catch (e: IOException) {
+                false
+            }
+            if (running) return null to Outcome.Ok
+        }
+        throw noAck()
+    }
+
     private fun noAck() = TizenFailure(UiText.of(R.string.tizen_error_no_ack))
 
-    /** Opens the channel (ws, then wss on failure or `unauthorized`). Second value: `cast.ready` was seen. */
+    /**
+     * Opens the channel (ws, then wss on failure or `unauthorized`). Second value: the
+     * TV app is already on the channel (`cast.ready`, or `isHost` in `clients[]`).
+     */
     private suspend fun connect(ip: String): Pair<TizenChannel?, Boolean> {
         closeConn()
         for (secure in listOf(false, true)) {
@@ -277,8 +304,9 @@ internal class TizenSession(
             try {
                 withTimeoutOrNull(timing.connectMs) {
                     while (true) {
-                        when (next(ch)) {
-                            TizenEvent.Connect -> return@withTimeoutOrNull
+                        val ev = next(ch)
+                        when (ev) {
+                            is TizenEvent.Connect -> { ready = ready || ev.hostPresent; return@withTimeoutOrNull }
                             TizenEvent.Ready -> { ready = true; return@withTimeoutOrNull }
                             TizenEvent.Unauthorized, TizenEvent.Closed -> { ok = false; return@withTimeoutOrNull }
                             else -> Unit
@@ -326,23 +354,38 @@ internal class TizenSession(
             result
         }
 
+    /** Waits up to [ms] for `cast.ready`. */
+    private suspend fun awaitReady(ch: TizenChannel, ms: Long): Boolean =
+        withTimeoutOrNull(ms) {
+            while (true) {
+                val ev = next(ch)
+                if (ev == TizenEvent.Closed) return@withTimeoutOrNull false
+                if (ev == TizenEvent.Ready) return@withTimeoutOrNull true
+            }
+            @Suppress("UNREACHABLE_CODE") false
+        } == true
+
     /**
-     * After the launch POST: the ack may come by itself; after `cast.ready` it gets
-     * [TizenTiming.ackMs] more; the whole wait is capped at [TizenTiming.launchMs].
+     * After the launch POST: waits up to [TizenTiming.launchMs] for `cast.ready` (then sends
+     * `cast.play` with the same id) or for an ack that the POST already provoked.
      */
-    private suspend fun awaitLaunch(ch: TizenChannel, id: String, readyAlready: Boolean): Outcome? =
+    private suspend fun awaitLaunch(ch: TizenChannel, id: String, payload: String, postFailed: () -> Boolean): Outcome? =
         withTimeoutOrNull(timing.launchMs) {
-            var ready = readyAlready
+            var played = false
             var result: Outcome? = null
             while (result == null) {
-                val ev = if (ready) {
-                    withTimeoutOrNull(timing.ackMs) { next(ch) } ?: break
-                } else {
-                    next(ch)
+                val ev = withTimeoutOrNull(SLICE_MS) { next(ch) }
+                if (ev == null) {
+                    if (postFailed() && !played) break
+                    continue
                 }
                 if (ev == TizenEvent.Closed) break
                 result = outcomeOf(ev, id)
-                if (ev == TizenEvent.Ready) ready = true
+                if (result == null && ev == TizenEvent.Ready && !played) {
+                    played = true
+                    DlnaLog.info("tizen send: ready after launch, cast.play")
+                    ch.send(TizenProtocol.play(payload))
+                }
             }
             result
         }
@@ -367,6 +410,7 @@ internal class TizenSession(
     }
 
     private fun closeConn() {
+        postJob?.cancel()
         conn?.channel?.close()
         conn = null
     }

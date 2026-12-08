@@ -3,6 +3,7 @@ package dev.lluissunol.iptv.player.tizen
 import dev.lluissunol.iptv.R
 import dev.lluissunol.iptv.i18n.UiText
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -15,9 +16,9 @@ import kotlinx.serialization.json.put
 import java.security.SecureRandom
 
 /**
- * Wire format of the Open IPTV TV app (Samsung/Tizen) receiver. PROVISIONAL:
+ * Wire format of the Open IPTV TV app (Samsung/Tizen) receiver:
  * follows the receiver contract (payload v1, `cast.*` events over the
- * Multiscreen channel) and has not been verified on a real TV.
+ * Multiscreen channel); the channel route was verified on a real Samsung TV on 2026-12-08.
  */
 internal object TizenProtocol {
     const val APP_ID = "IptvTyzen0.IptvTyzen"
@@ -87,7 +88,11 @@ internal object TizenProtocol {
         }
         val data = dataOf(root["data"])
         return when (root["event"]?.stringOrNull()) {
-            "ms.channel.connect" -> TizenEvent.Connect
+            "ms.channel.connect" -> TizenEvent.Connect(
+                hostPresent = (data?.get("clients") as? JsonArray)?.any { c ->
+                    (c as? JsonObject)?.get("isHost")?.let { runCatching { it.jsonPrimitive.boolean }.getOrNull() } == true
+                } == true
+            )
             "ms.channel.unauthorized" -> TizenEvent.Unauthorized
             "cast.ready" -> TizenEvent.Ready
             "cast.ack" -> TizenEvent.Ack(
@@ -147,7 +152,8 @@ internal enum class TizenType(val wire: String) { LIVE("live"), MOVIE("movie"), 
 internal data class TizenAppInfo(val running: Boolean, val visible: Boolean)
 
 internal sealed interface TizenEvent {
-    data object Connect : TizenEvent
+    /** [hostPresent]: `clients[]` lists the TV app (`isHost:true`). */
+    data class Connect(val hostPresent: Boolean = false) : TizenEvent
     data object Unauthorized : TizenEvent
     data object Ready : TizenEvent
     data class Ack(val id: String, val ok: Boolean, val code: String?) : TizenEvent

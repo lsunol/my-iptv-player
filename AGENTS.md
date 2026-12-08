@@ -107,16 +107,21 @@ In scope:
   (`application/vnd.apple.mpegurl` / `application/x-mpegURL`, `video/mp2t` /
   `video/mpeg`, `video/mp4`), is unknown.
 - **TV app target (Samsung/Tizen)** (explicit scope decision 2026-12-08, 1.3.0,
-  extends the DLNA item; **PROVISIONAL, NOT VERIFIED on a real TV**): a third
+  extends the DLNA item; **channel route VERIFIED on a Samsung QE55QN95A on 2026-12-08; cold launch not tried**): a third
   destination in the "Send to TV" sheet, labelled "<TV name> · App IPTV", shown
   only for a DLNA renderer (manufacturer Samsung or unknown, private IPv4) whose
   `GET http://<ip>:8001/api/v2/applications/IptvTyzen0.IptvTyzen` answers 200.
   It plays any format (the TV app uses avplay). Contract:
   `../iptv-tyzen/docs/CAST-RECEIVER.md` (read-only; payload v1, section 5 flow):
-  if the app is running+visible, `cast.play` over the Multiscreen WebSocket
-  (`ws://:8001`, then `wss://:8002`); otherwise a launch `POST` with the payload
-  as the body, wait for `cast.ack`/`cast.ready`, then a `cast.play` with the
-  same id. OkHttp only (HTTP + WebSocket), no new dependency. The wss
+  `GET` only detects "installed" (200/404): its `running` flag is `false` even
+  with the app open, so it is never used to decide. Flow: open the Multiscreen
+  channel (`ws://:8001`, then `wss://:8002`; no prompt on the TV), send
+  `cast.hello`; if the app is there (`isHost:true` in `ms.channel.connect`
+  `clients[]`, or `cast.ready` within 2 s) send `cast.play` and wait for
+  `cast.ack`/`cast.status playing`; otherwise a launch `POST` with the payload as
+  the body (it answers in ~5-6 s: 15 s timeout, run beside the channel), wait up
+  to 20 s for `cast.ready`, then `cast.play` with the same id. Changing channel
+  is a new `cast.play`. OkHttp only (HTTP + WebSocket), no new dependency. The wss
   certificate is self-signed: a trust-all client is used only for that attempt;
   it is a separate OkHttp client, cached in memory for the life of the app, and
   unreachable unless the host passed the private-IPv4 check. Same LAN rules as DLNA (Wi-Fi-bound sockets, no redirects).
@@ -124,11 +129,12 @@ In scope:
   changing channel, which goes back to the list) closes it, and the next channel
   opens a new one (GET + WebSocket). "Watch on phone" only closes the connection:
   the contract has no stop event, so the UI tells the user to press Back on the
-  TV remote. `cast.hello` is sent after opening the channel and after the launch POST.
+  TV remote. `cast.hello` is sent after opening the channel.
   Logs carry type/route/code only, never the URL. The TV receives the URL (with
-  credentials) and the title over the LAN, in clear over `ws://`. Not verified:
-  the POST body reaching the app, whether the channel prompts for permission,
-  wss acceptance, any real TV.
+  credentials) and the title over the LAN, in clear over `ws://`. Verified on
+  the TV (ws, app already open): connect, hello->ready, play->ack+playing.
+  Not verified: the cold-launch POST with the app closed (body reaching the app),
+  wss acceptance.
 - Rotation must not recreate the Activity or reconnect the player.
 - A release-signed APK published on GitHub Releases, plus a debug APK for
   development with `adb install`.

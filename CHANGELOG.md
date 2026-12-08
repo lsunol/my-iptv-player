@@ -15,8 +15,15 @@
   launches the app with the channel (or switches channel over a WebSocket if it
   is already open) and shows the TV's errors (BAD_URL, OPEN_FAILED...) in plain
   words. Texts in all 7 languages. The TV receives the URL (with credentials)
-  and the title over the LAN. PROVISIONAL: built from the receiver contract,
-  not verified on a real TV. The connection lives while the player screen is open
+  and the title over the LAN. VERIFIED on a Samsung QE55QN95A (2026-12-08)
+  through the WebSocket channel: it connects without a prompt on the TV,
+  `cast.hello` -> `cast.ready`, `cast.play` -> `cast.ack` + `cast.status playing`.
+  The TV's `GET /applications/<id>` always says `running:false`, so it is only used
+  to detect "installed"; the flow is now: connect the channel, `cast.hello`, and
+  `cast.play` if the app answers (host in `clients[]` or `cast.ready`, 2 s);
+  otherwise a launch POST (it answers in ~5-6 s, 15 s timeout, run beside the
+  channel), wait up to 20 s for `cast.ready` and send `cast.play` with the same
+  id. NOT yet tried: the cold launch with the app closed. The connection lives while the player screen is open
   (changing channel goes back to the list, so each channel opens a new one).
   "Watch on phone" only closes it (the contract has no stop event) and tells the
   user to press Back on the TV remote.

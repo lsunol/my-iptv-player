@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -24,7 +25,7 @@ import java.io.IOException
 // Synthetic addresses only (private ranges / documentation values); no real TV or provider.
 private const val TV_IP = "192.168.7.20"
 private const val SECRET_URL = "http://provider.invalid:8080/live/user/secret/1234.ts"
-private val FAST = TizenTiming(connectMs = 40, ackMs = 120, launchMs = 600, pollMs = 5, pollTries = 3)
+private val FAST = TizenTiming(connectMs = 40, readyMs = 60, ackMs = 120, launchMs = 600, pollMs = 5, pollTries = 3)
 
 private fun evt(event: String, data: String = "{}") = buildJsonObject {
     put("event", event)
@@ -32,7 +33,10 @@ private fun evt(event: String, data: String = "{}") = buildJsonObject {
     put("from", "tv")
 }.toString()
 
-private val CONNECT = evt("ms.channel.connect", """{"id":"c","clients":[]}""")
+// The real TV lists its app as `isHost:true`; a bare connect means nobody is on the channel yet.
+private val CONNECT = evt("ms.channel.connect", """{"id":"c","clients":[{"id":"x","isHost":true}]}""")
+private val CONNECT_NOHOST = evt("ms.channel.connect", """{"id":"c","clients":[{"id":"x","isHost":false}]}""")
+private val READY = evt("cast.ready", """{"v":1}""")
 private fun ack(id: String, ok: Boolean = true, code: String? = null) =
     evt("cast.ack", """{"id":"$id","ok":$ok,"via":"channel"${if (code != null) ""","code":"$code"""" else ""}}""")
 private fun status(id: String, state: String, code: String? = null) =
@@ -75,7 +79,7 @@ private class FakeConnector(val factory: (String, Boolean) -> FakeChannel?) : Ti
 
 private class FakeHttp(
     var info: () -> HttpReply = { HttpReply(200, """{"name":"Open IPTV","running":false,"visible":false}""") },
-    var post: (String) -> HttpReply = { HttpReply(200, "") }
+    var post: suspend (String) -> HttpReply = { HttpReply(200, "") }
 ) : TizenHttp {
     val gets = ArrayList<String>()
     val posts = ArrayList<String>()
@@ -139,8 +143,9 @@ class TizenSessionTest {
 
     // ---- sending ---------------------------------------------------------
 
-    @Test fun runningAndVisibleSendsCastPlayOverTheChannelWithoutPost() = runBlocking {
-        val http = FakeHttp(info = { app(running = true, visible = true) })
+    @Test fun hostInClientsSendsCastPlayEvenWhenGetSaysNotRunning() = runBlocking {
+        // Real TV: running:false although the app is open and connected.
+        val http = FakeHttp(info = { app(running = false, visible = false) })
         val ch = FakeChannel { c, text ->
             if ("cast.play" in text) c.push(ack("aaaa1111"))
         }.also { it.push(CONNECT) }
@@ -148,6 +153,7 @@ class TizenSessionTest {
         s.sendNow(TARGET, REQUEST)
         assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
         assertTrue(http.posts.isEmpty())
+        assertEquals(1, ch.sent.count { "cast.hello" in it })
         val play = ch.plays().single()
         assertEquals("1", play["v"]!!.jsonPrimitive.content)
         assertEquals("aaaa1111", play["id"]!!.jsonPrimitive.content)
@@ -156,48 +162,72 @@ class TizenSessionTest {
         assertEquals("Channel One", play["title"]!!.jsonPrimitive.content)
     }
 
-    @Test fun backgroundAppIsLaunchedWithPostAndTheAckEndsSending() = runBlocking {
-        val http = FakeHttp(info = { app(running = false, visible = false) })
-        val ch = FakeChannel().also { it.push(CONNECT) }
-        http.post = { ch.push(ack("aaaa1111")); HttpReply(200, "") }
+    @Test fun helloAnsweredWithReadyPlaysDirectlyWithoutPost() = runBlocking {
+        val http = FakeHttp()
+        val ch = FakeChannel { c, text ->
+            if ("cast.hello" in text) c.push(READY)
+            if ("cast.play" in text) c.push(status("aaaa1111", "playing"))
+        }.also { it.push(CONNECT_NOHOST) }
+        val s = session(http, FakeConnector { _, _ -> ch })
+        s.sendNow(TARGET, REQUEST)
+        assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
+        assertTrue(http.posts.isEmpty())
+        assertEquals(1, ch.plays().size)
+    }
+
+    @Test fun noHostLaunchesWithASlowPostThenPlaysWhenReadyWithTheSameId() = runBlocking {
+        val http = FakeHttp()
+        val ch = FakeChannel { c, text ->
+            if ("cast.play" in text) c.push(ack("aaaa1111"))
+        }.also { it.push(CONNECT_NOHOST) }
+        var postDone = false
+        http.post = { ch.push(READY); delay(100); postDone = true; HttpReply(200, "true") }
         val s = session(http, FakeConnector { _, _ -> ch })
         s.sendNow(TARGET, REQUEST)
         assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
         assertEquals(1, http.posts.size)
         assertEquals("aaaa1111", Json.parseToJsonElement(http.posts[0]).jsonObject["id"]!!.jsonPrimitive.content)
+        assertEquals("aaaa1111", ch.plays().single()["id"]!!.jsonPrimitive.content)
+        assertFalse("the channel did not wait for the POST", postDone)
+    }
+
+    @Test fun launchPostThatAlreadyDeliveredThePayloadAcksByItself() = runBlocking {
+        val http = FakeHttp()
+        val ch = FakeChannel().also { it.push(CONNECT_NOHOST) }
+        http.post = { ch.push(ack("aaaa1111")); HttpReply(200, "true") }
+        val s = session(http, FakeConnector { _, _ -> ch })
+        s.sendNow(TARGET, REQUEST)
+        assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
         assertTrue("no cast.play when the launch ack arrived", ch.plays().isEmpty())
     }
 
-    @Test fun readyWithoutAckFallsBackToCastPlayWithTheSameId() = runBlocking {
-        val http = FakeHttp(info = { app(running = false, visible = false) })
-        val ch = FakeChannel { c, text ->
-            if ("cast.play" in text) c.push(ack("aaaa1111"))
-        }.also { it.push(CONNECT) }
-        http.post = { ch.push(evt("cast.ready", """{"v":1}""")); HttpReply(200, "") }
+    @Test fun launchPostRejectedGivesTheActionableMessage() = runBlocking {
+        val http = FakeHttp()
+        val ch = FakeChannel().also { it.push(CONNECT_NOHOST) }
+        http.post = { HttpReply(500, "") }
         val s = session(http, FakeConnector { _, _ -> ch })
         s.sendNow(TARGET, REQUEST)
-        assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
-        assertEquals("aaaa1111", ch.plays().single()["id"]!!.jsonPrimitive.content)
+        assertEquals(UiText.of(R.string.tizen_error_no_ack), (s.playback.value as TizenPlayback.Failed).message)
+        assertTrue(ch.closed)
+        assertTrue(ch.plays().isEmpty())
     }
 
-    @Test fun backgroundVisibleFalseWhileRunningStillLaunches() = runBlocking {
-        val http = FakeHttp(info = { app(running = true, visible = false) })
-        val ch = FakeChannel().also { it.push(CONNECT) }
-        http.post = { ch.push(ack("aaaa1111")); HttpReply(200, "") }
+    @Test fun noHostAndNeverReadyFailsWithNoAck() = runBlocking {
+        val http = FakeHttp()
+        val ch = FakeChannel().also { it.push(CONNECT_NOHOST) }
         val s = session(http, FakeConnector { _, _ -> ch })
         s.sendNow(TARGET, REQUEST)
+        assertEquals(UiText.of(R.string.tizen_error_no_ack), (s.playback.value as TizenPlayback.Failed).message)
         assertEquals(1, http.posts.size)
-        assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
+        assertTrue(ch.closed)
     }
 
-    @Test fun noAckAnywhereGivesTheActionableMessage() = runBlocking {
-        val http = FakeHttp(info = { app(running = false, visible = false) })
+    @Test fun hostPlayWithoutAckGivesTheActionableMessage() = runBlocking {
         val ch = FakeChannel().also { it.push(CONNECT) }
-        val s = session(http, FakeConnector { _, _ -> ch })
+        val s = session(FakeHttp(), FakeConnector { _, _ -> ch })
         s.sendNow(TARGET, REQUEST)
-        val failed = s.playback.value as TizenPlayback.Failed
-        assertEquals(UiText.of(R.string.tizen_error_no_ack), failed.message)
-        assertEquals(1, ch.plays().size) // the fallback was tried once
+        assertEquals(UiText.of(R.string.tizen_error_no_ack), (s.playback.value as TizenPlayback.Failed).message)
+        assertEquals(1, ch.plays().size)
         assertTrue(ch.closed)
     }
 
@@ -294,20 +324,6 @@ class TizenSessionTest {
         assertEquals(1, http.gets.size)
         assertEquals(listOf("aaaa1111", "bbbb2222"), ch.plays().map { it["id"]!!.jsonPrimitive.content })
         assertEquals("movie", ch.plays()[1]["type"]!!.jsonPrimitive.content)
-        assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
-    }
-
-    @Test fun helloIsSentAfterOpeningTheChannelAndAfterTheLaunchPost() = runBlocking {
-        val http = FakeHttp(info = { app(running = true, visible = false) })
-        val ch = FakeChannel().also { it.push(CONNECT) }
-        http.post = {
-            // The hello after the channel opened must already be on the wire by now.
-            assertEquals(1, ch.sent.count { m -> "cast.hello" in m })
-            ch.push(ack("aaaa1111")); HttpReply(200, "")
-        }
-        val s = session(http, FakeConnector { _, _ -> ch })
-        s.sendNow(TARGET, REQUEST)
-        assertEquals(2, ch.sent.count { "cast.hello" in it })
         assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
     }
 
