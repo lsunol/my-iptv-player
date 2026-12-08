@@ -200,3 +200,19 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
    inline script in <head>). The animation reveals it after 1.2 s no matter what. */
 html[data-i18n-state="pending"] body { opacity: 0; animation: i18n-reveal 0s 1.2s forwards; }
 @keyframes i18n-reveal { to { opacity: 1; } }
+
+/* Platform selector (Android / Samsung TV / ...) */
+.platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 2rem 0 1.6rem; }
+.plat { font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .55rem; padding: .65rem 1.3rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); transition: color .15s, border-color .15s, background .15s; }
+.plat:hover { color: var(--text); background: var(--surface-2); }
+.plat[aria-selected="true"] { color: var(--text); border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal) inset; background: var(--surface-2); }
+.plat:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.plat svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.plat--soon { opacity: .55; cursor: default; border-style: dashed; }
+.plat--soon:hover { color: var(--muted); background: var(--surface); }
+.platform-panel[hidden] { display: none; }
+.platform-panel h3 { margin-top: 1.6rem; }
+.sam__p { max-width: 40rem; margin-left: auto; margin-right: auto; color: var(--muted); }
+.prompt { max-width: 46rem; margin: 1.2rem auto 0; display: flex; gap: .8rem; align-items: stretch; flex-wrap: wrap; }
+.prompt pre { flex: 1 1 22rem; margin: 0; padding: 1rem 1.2rem; text-align: left; white-space: pre-wrap; word-break: break-word; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; color: var(--text); font-size: .95rem; }
+.prompt .btn { align-self: center; }

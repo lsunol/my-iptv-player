@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="meta_title">Open IPTV — yet another IPTV app for Android, ad-free and open source</title>
-  <meta name="description" content="Yet another IPTV app for Android: no ads, no accounts, open source. Paste your M3U or Xtream list and watch. If you don't like it, don't use it; if it lacks something, add it yourself." data-i18n-attr="content:meta_desc">
+  <title data-i18n="meta_title">Open IPTV — yet another IPTV app for Android and Samsung TV, ad-free and open source</title>
+  <meta name="description" content="Yet another IPTV app for Android and Samsung TV: no ads, no accounts, open source. Paste your M3U or Xtream list and watch. If you don't like it, don't use it; if it lacks something, add it yourself." data-i18n-attr="content:meta_desc">
   <meta name="theme-color" content="#070B12">
   <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/brand/icon-512.png">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="Open IPTV">
-  <meta property="og:description" content="Yet another IPTV app for Android: simple, ad-free and open source." data-i18n-attr="content:og_desc">
+  <meta property="og:description" content="Yet another IPTV app for Android and Samsung TV: simple, ad-free and open source." data-i18n-attr="content:og_desc">
   <meta property="og:image" content="assets/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="styles.css">
@@ -60,15 +60,15 @@
     <!-- 1. HERO -->
     <section class="hero" id="top">
       <div class="hero__text">
-        <p class="eyebrow" data-i18n="hero_eyebrow">Android · Open source · GPL-3.0</p>
+        <p class="eyebrow" data-i18n="hero_eyebrow">Android · Samsung TV · Open source · GPL-3.0</p>
         <h1 data-i18n="hero_h1">Yet another IPTV app.<br><span class="grad">No ads.</span><br>That's it.</h1>
         <p class="lead" data-i18n="hero_lead">Open IPTV plays your M3U or Xtream list and does nothing else. It doesn't try to be the best on the market, just a simple app that stays out of your way. If it doesn't convince you, don't use it; if it lacks something, the code is yours to extend.</p>
         <div class="cta">
           <a class="btn btn--primary" href="https://github.com/lsunol/my-iptv-player/releases/latest/download/open-iptv.apk">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-            <span data-i18n="btn_apk">Download APK</span>
+            <span data-i18n="btn_android">Download for Android</span>
           </a>
-          <a class="btn btn--ghost" href="https://github.com/lsunol/my-iptv-player" rel="noopener" data-i18n="btn_code">View the code</a>
+          <a class="btn btn--ghost" href="#descargar" data-platform-link="samsung" data-i18n="btn_samsung">Samsung TV</a>
         </div>
         <p class="meta" data-release data-tpl="Version {tag} · {date} · Android 7.0 or later" data-i18n-attr="data-tpl:release_tpl" data-i18n="release_default">Android 7.0 or later</p>
         <ul class="pills" aria-label="Principles" data-i18n-attr="aria-label:pills_aria">
@@ -78,7 +78,7 @@
           <li data-i18n="pill4">No servers of its own</li>
           <li data-i18n="pill5">Ships empty</li>
           <li data-i18n="pill6">Open source</li>
-          <li data-i18n="pill7">Cast to your TV (Chromecast &amp; DLNA)</li>
+          <li data-i18n="pill7">Chromecast, DLNA &amp; Samsung TV</li>
         </ul>
       </div>
       <div class="hero__phone">
@@ -142,26 +142,9 @@
           <h3 data-i18n="f4_h">The basics, done well</h3>
           <p data-i18n="f4_p">Favourites per category and a button that mutes only the app, without touching your phone's volume. Nothing more.</p>
         </div>
-      </div>
-    </section>
-
-    <!-- TV -->
-    <section class="ethos" id="televisor">
-      <h2 data-i18n="tv_h">Send it to your TV</h2>
-      <p class="lead" data-i18n="tv_lead">From the player, “Send to TV” lists Chromecast and DLNA/UPnP TVs on your Wi-Fi. For Samsung TVs there is also a small companion app.</p>
-      <div class="ethos__cols">
         <div>
-          <h3 data-i18n="tv1_h">Chromecast and DLNA</h3>
-          <p data-i18n="tv1_p">Pick your TV from the list and the channel plays there. If your provider refuses DLNA clients, the app tells you instead of failing silently.</p>
-        </div>
-        <div>
-          <h3 data-i18n="tv2_h">Companion for Samsung TV</h3>
-          <p data-i18n="tv2_p">A small Open IPTV app for Samsung (Tizen) TVs. The phone launches it and sends it the channel, which the TV plays with its own player. It also works on its own with your lists. It must be built and signed with your own Samsung developer certificate.</p>
-          <p><a href="https://github.com/lsunol/open-iptv-tizen" rel="noopener" data-i18n="tv2_link">Samsung TV app on GitHub</a></p>
-        </div>
-        <div>
-          <h3 data-i18n="tv3_h">What the TV receives</h3>
-          <p data-i18n="tv3_p">The channel's stream address (with your credentials, if it carries them) and its title, over your local network. Nothing goes through any server of ours.</p>
+          <h3 data-i18n="f5_h">Send it to your TV</h3>
+          <p data-i18n="f5_p">“Send to TV” lists Chromecast and DLNA TVs on your Wi-Fi, and the Open IPTV app on Samsung TVs. If your provider refuses other devices, the app says so.</p>
         </div>
       </div>
     </section>
@@ -190,42 +173,96 @@
     <!-- 3. DOWNLOAD -->
     <section class="download" id="descargar">
       <h2 data-i18n="nav_download">Download</h2>
-      <p class="lead" data-i18n="dl_lead">Free, no sign-up. It isn't on Google Play: you install it from an APK file, which needs an Android permission explained below. New versions install over the old one without losing your lists.</p>
-      <div class="cta cta--center">
-        <a class="btn btn--primary" href="https://github.com/lsunol/my-iptv-player/releases/latest/download/open-iptv.apk">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-          <span data-i18n="btn_apk">Download APK</span>
-        </a>
-        <a class="btn btn--ghost" href="https://github.com/lsunol/my-iptv-player/releases" rel="noopener" data-i18n="btn_all">All versions</a>
-      </div>
-      <p class="meta" data-release data-tpl="Version {tag} · {date} · Android 7.0 or later" data-i18n-attr="data-tpl:release_tpl" data-i18n="release_default">Android 7.0 or later</p>
+      <p class="lead" data-i18n="dl_lead">Free and with no sign-up. Pick where you want to use it.</p>
 
-      <ol class="cards steps">
-        <li class="card">
-          <h3 data-i18n="d1_h">Download the APK</h3>
-          <p data-i18n="d1_p">Open this page on your phone and tap <em>Download APK</em>. Chrome may warn that “this type of file can harm your device”: that's the generic warning for any APK; tap <em>Download anyway</em>.</p>
-        </li>
-        <li class="card">
-          <h3 data-i18n="d2_h">Allow installing unknown apps</h3>
-          <p data-i18n="d2_p">When you open the file, Android will say your phone can't install apps from this source. Tap <em>Settings</em> and turn on <em>Allow from this source</em> for the browser (or file manager) you're opening it with. It's a per-app permission, and you can revoke it afterwards.</p>
-          <p class="card__note" data-i18n="d2_note">On Android 7 it's a global setting: <em>Settings → Security → Unknown sources</em>. Names vary by manufacturer.</p>
-        </li>
-        <li class="card">
-          <h3 data-i18n="d3_h">Install</h3>
-          <p data-i18n="d3_p">Go back and tap <em>Install</em>. If Google Play Protect warns that the app is unknown, that's because it isn't in the store: choose <em>More details → Install anyway</em>.</p>
-        </li>
-        <li class="card">
-          <h3 data-i18n="d4_h">Paste your list</h3>
-          <p data-i18n="d4_p">Open the app, add your provider's M3U URL or Xtream details and you're done. It ships empty on purpose.</p>
-        </li>
-      </ol>
+      <div class="platforms" role="tablist" aria-label="Platform" data-i18n-attr="aria-label:plat_aria">
+        <button class="plat" role="tab" id="tab-android" aria-controls="panel-android" aria-selected="true" data-platform="android">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+          <span data-i18n="plat_android">Android</span>
+        </button>
+        <button class="plat" role="tab" id="tab-samsung" aria-controls="panel-samsung" aria-selected="false" tabindex="-1" data-platform="samsung">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span data-i18n="plat_samsung">Samsung TV</span>
+        </button>
+        <span class="plat plat--soon" aria-disabled="true" data-i18n="plat_soon">More coming…</span>
+      </div>
+
+      <div class="platform-panel" role="tabpanel" id="panel-android" aria-labelledby="tab-android">
+        <p class="lead" data-i18n="dl_android_lead">It isn't on Google Play: you install it from an APK file, which needs an Android permission explained below. New versions install over the old one without losing your lists.</p>
+      <div class="cta cta--center">
+              <a class="btn btn--primary" href="https://github.com/lsunol/my-iptv-player/releases/latest/download/open-iptv.apk">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+                <span data-i18n="btn_apk">Download APK</span>
+              </a>
+              <a class="btn btn--ghost" href="https://github.com/lsunol/my-iptv-player/releases" rel="noopener" data-i18n="btn_all">All versions</a>
+            </div>
+            <p class="meta" data-release data-tpl="Version {tag} · {date} · Android 7.0 or later" data-i18n-attr="data-tpl:release_tpl" data-i18n="release_default">Android 7.0 or later</p>
+
+            <ol class="cards steps">
+              <li class="card">
+                <h3 data-i18n="d1_h">Download the APK</h3>
+                <p data-i18n="d1_p">Open this page on your phone and tap <em>Download APK</em>. Chrome may warn that “this type of file can harm your device”: that's the generic warning for any APK; tap <em>Download anyway</em>.</p>
+              </li>
+              <li class="card">
+                <h3 data-i18n="d2_h">Allow installing unknown apps</h3>
+                <p data-i18n="d2_p">When you open the file, Android will say your phone can't install apps from this source. Tap <em>Settings</em> and turn on <em>Allow from this source</em> for the browser (or file manager) you're opening it with. It's a per-app permission, and you can revoke it afterwards.</p>
+                <p class="card__note" data-i18n="d2_note">On Android 7 it's a global setting: <em>Settings → Security → Unknown sources</em>. Names vary by manufacturer.</p>
+              </li>
+              <li class="card">
+                <h3 data-i18n="d3_h">Install</h3>
+                <p data-i18n="d3_p">Go back and tap <em>Install</em>. If Google Play Protect warns that the app is unknown, that's because it isn't in the store: choose <em>More details → Install anyway</em>.</p>
+              </li>
+              <li class="card">
+                <h3 data-i18n="d4_h">Paste your list</h3>
+                <p data-i18n="d4_p">Open the app, add your provider's M3U URL or Xtream details and you're done. It ships empty on purpose.</p>
+              </li>
+            </ol>
 
       <details class="verify">
-        <summary data-i18n="verify_sum">Want to check the APK is the original?</summary>
-        <p data-i18n="verify_p1">Each release publishes the APK's SHA-256 in its notes. Compare it with:</p>
-        <pre><code>sha256sum open-iptv.apk</code></pre>
-        <p data-i18n="verify_p2">Or build the app yourself from the <a href="https://github.com/lsunol/my-iptv-player">source code</a>.</p>
-      </details>
+              <summary data-i18n="verify_sum">Want to check the APK is the original?</summary>
+              <p data-i18n="verify_p1">Each release publishes the APK's SHA-256 in its notes. Compare it with:</p>
+              <pre><code>sha256sum open-iptv.apk</code></pre>
+              <p data-i18n="verify_p2">Or build the app yourself from the <a href="https://github.com/lsunol/my-iptv-player">source code</a>.</p>
+            </details>
+      </div>
+
+      <div class="platform-panel" role="tabpanel" id="panel-samsung" aria-labelledby="tab-samsung" hidden>
+        <p class="lead" data-i18n="sam_lead">The Open IPTV app for Samsung TVs (2021 and later, Tizen 6.0) plays your lists with the remote, and receives the channels you send from the Android app.</p>
+        <h3 data-i18n="sam_h">Ask your AI to install it</h3>
+        <p class="sam__p" data-i18n="sam_p">A Samsung TV only accepts apps signed with a developer certificate, so there is no file to download. Let your AI assistant do it: it runs the commands and asks you only for the few things only you can do.</p>
+        <div class="prompt">
+          <pre><code id="ai-prompt">Clone https://github.com/lsunol/open-iptv-tizen and follow AGENTS.md to install the app on my Samsung TV. Ask me for anything only I can do.</code></pre>
+          <button class="btn btn--ghost" type="button" data-copy="ai-prompt" data-i18n="copy_btn" data-i18n-attr="data-done:copied_btn" data-done="Copied">Copy</button>
+        </div>
+        <ol class="cards steps">
+          <li class="card">
+            <h3 data-i18n="sam1_h">Open your AI assistant</h3>
+            <p data-i18n="sam1_p">Any assistant that can run commands in a folder works: Claude Code, GitHub Copilot, opencode, pi…</p>
+          </li>
+          <li class="card">
+            <h3 data-i18n="sam2_h">Paste the prompt</h3>
+            <p data-i18n="sam2_p">The repository's <code>AGENTS.md</code> contains the whole procedure, so the assistant knows what to do and what to ask you.</p>
+          </li>
+          <li class="card">
+            <h3 data-i18n="sam3_h">Do the few things only you can</h3>
+            <p data-i18n="sam3_p">Turn on Developer Mode on the TV and sign in with your Samsung account to create the certificate. Passwords never go in the chat.</p>
+          </li>
+          <li class="card">
+            <h3 data-i18n="sam4_h">Send channels from your phone</h3>
+            <p data-i18n="sam4_p">In Open IPTV for Android, tap <em>Send to TV</em> and choose your TV's <em>App IPTV</em>. The TV opens the app and plays the channel.</p>
+          </li>
+        </ol>
+        <div class="cta cta--center">
+          <a class="btn btn--primary" href="https://github.com/lsunol/open-iptv-tizen" rel="noopener" data-i18n="sam_repo">Samsung TV app on GitHub</a>
+          <a class="btn btn--ghost" href="https://github.com/lsunol/open-iptv-tizen/blob/main/AGENTS.md" rel="noopener" data-i18n="sam_doc">Read the instructions</a>
+        </div>
+        <p class="meta" data-i18n="sam_meta">Samsung TV 2021 or later (Tizen 6.0) · tested on a QN95A</p>
+        <details class="verify">
+          <summary data-i18n="sam_why">Why isn't there a file to download?</summary>
+          <p data-i18n="sam_why_p">A Samsung developer certificate is tied to the TVs it authorizes, so a package signed by someone else won't install on yours. Everyone builds and signs it with their own certificate; the repository explains how.</p>
+        </details>
+      </div>
+      <noscript><style>.platform-panel[hidden]{display:block}</style></noscript>
     </section>
 
     <!-- Legal notice -->

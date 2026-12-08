@@ -95,4 +95,48 @@
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((rel) => { release = rel; renderRelease(); })
     .catch(() => {});
+
+  // Platform selector (Android / Samsung TV). Without JS both panels are shown (see <noscript> in index.html).
+  const tabs = [...document.querySelectorAll('[role="tab"][data-platform]')];
+  const selectPlatform = (name, focus) => {
+    if (!tabs.some((t) => t.dataset.platform === name)) name = 'android';
+    tabs.forEach((t) => {
+      const on = t.dataset.platform === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !on;
+      if (on && focus) t.focus();
+    });
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => selectPlatform(t.dataset.platform));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      selectPlatform(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.platform, true);
+    });
+  });
+  document.querySelectorAll('[data-platform-link]').forEach((a) => {
+    a.addEventListener('click', () => selectPlatform(a.dataset.platformLink));
+  });
+  const wanted = (/[?&]platform=(\w+)/.exec(location.search) || [])[1] || location.hash.replace('#', '');
+  selectPlatform(wanted === 'samsung' ? 'samsung' : 'android');
+
+  // Copy button for the AI prompt.
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const el = document.getElementById(btn.dataset.copy);
+      if (!el) return;
+      const text = el.textContent.trim();
+      try { await navigator.clipboard.writeText(text); } catch (e) {
+        const r = document.createRange(); r.selectNodeContents(el);
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        try { document.execCommand('copy'); } catch (e2) {}
+      }
+      const orig = btn.textContent;
+      btn.textContent = btn.dataset.done || 'Copied';
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+  });
 })();
