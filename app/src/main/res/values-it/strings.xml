@@ -302,16 +302,16 @@
     <string name="unnamed_channel">Canale senza nome</string>
     <string name="unnamed_title">Senza titolo</string>
     <string name="series_fallback">Serie</string>
-    <string name="cast_to_tv">Trasmetti alla TV</string>
+    <string name="cast_to_tv">Trasmetti al televisore</string>
     <string name="cast_playing_on">Riproduzione su %1$s</string>
-    <string name="cast_playback_format">La TV non riesce a riprodurre il formato di questo canale. Guardalo sul telefono o chiedi al fornitore l’uscita HLS (m3u8).</string>
-    <string name="cast_playback_load">La TV non è riuscita a riprodurre questo canale. Alcuni fornitori bloccano la riproduzione su altri dispositivi. Guardalo sul telefono o prova a duplicare lo schermo.</string>
+    <string name="cast_playback_format">Il televisore non riesce a riprodurre il formato di questo canale. Guardalo sul telefono o chiedi al fornitore l’uscita HLS (m3u8).</string>
+    <string name="cast_playback_load">Il televisore non è riuscito a riprodurre questo canale. Alcuni fornitori bloccano la riproduzione su altri dispositivi. Guardalo sul telefono o prova a duplicare lo schermo.</string>
     <string name="cast_watch_on_phone">Guarda sul telefono</string>
 
     <!-- Send to TV (Cast + DLNA) -->
-    <string name="send_to_tv">Invia alla TV</string>
-    <string name="send_to_tv_searching">Ricerca delle TV…</string>
-    <string name="send_to_tv_none">Nessuna TV trovata. Controlla che sia accesa e sulla stessa rete Wi-Fi di questo telefono (non una rete ospite), poi cerca di nuovo.</string>
+    <string name="send_to_tv">Invia al televisore</string>
+    <string name="send_to_tv_searching">Ricerca dei televisori…</string>
+    <string name="send_to_tv_none">Nessun televisore trovato. Controlla che sia acceso e sulla stessa rete Wi-Fi di questo telefono (non una rete ospite), poi cerca di nuovo.</string>
     <string name="send_to_tv_search_again">Cerca di nuovo</string>
     <string name="send_to_tv_unsupported">Il formato di questo canale non è supportato</string>
     <string name="send_to_tv_stop">Interrompi l’invio</string>
@@ -319,14 +319,14 @@
     <string name="dlna_pause">Pausa</string>
     <string name="dlna_resume">Riprendi</string>
     <string name="dlna_sending_to">Invio a %1$s…</string>
-    <string name="dlna_error_no_wifi">Collega il telefono alla stessa rete Wi-Fi della TV.</string>
-    <string name="dlna_error_rejected">La TV ha rifiutato il telefono. Accetta l’avviso sulla TV o consentilo in Impostazioni › Generali › Gestione dispositivi esterni.</string>
-    <string name="dlna_error_unreachable">Impossibile contattare la TV. Controlla che sia accesa e sulla stessa rete Wi-Fi.</string>
-    <string name="dlna_error_stopped">La TV ha interrotto la riproduzione. Guarda sul telefono o invia di nuovo il canale.</string>
-    <string name="dlna_error_command">La TV non ha accettato il comando (codice %1$d). Spegnila e riaccendila oppure guarda il canale sul telefono.</string>
-    <string name="dlna_error_provider_blocked">Il tuo fornitore blocca la TV (rifiuta le richieste non identificate). Guarda il canale sul telefono.</string>
-    <string name="dlna_error_permission">Consenti l’accesso alla «rete locale» per trovare le TV. Senza questa autorizzazione Android blocca la ricerca.</string>
-    <string name="local_network_rationale">Per trovare le TV sulla tua rete Wi-Fi, Android chiede l’accesso alla rete locale. Open IPTV lo usa solo per trovare e controllare le TV.</string>
+    <string name="dlna_error_no_wifi">Collega il telefono alla stessa rete Wi-Fi del televisore.</string>
+    <string name="dlna_error_rejected">Il televisore ha rifiutato il telefono. Accetta l’avviso sul televisore o consentilo in Impostazioni › Generali › Gestione dispositivi esterni.</string>
+    <string name="dlna_error_unreachable">Impossibile contattare il televisore. Controlla che sia acceso e sulla stessa rete Wi-Fi.</string>
+    <string name="dlna_error_stopped">Il televisore ha interrotto la riproduzione. Guarda sul telefono o invia di nuovo il canale.</string>
+    <string name="dlna_error_command">Il televisore non ha accettato il comando (codice %1$d). Spegnilo e riaccendilo oppure guarda il canale sul telefono.</string>
+    <string name="dlna_error_provider_blocked">Il tuo fornitore blocca il televisore (rifiuta le richieste non identificate). Guarda il canale sul telefono.</string>
+    <string name="dlna_error_permission">Consenti l’accesso alla «rete locale» per trovare i televisori. Senza questa autorizzazione Android blocca la ricerca.</string>
+    <string name="local_network_rationale">Per trovare i televisori sulla tua rete Wi-Fi, Android chiede l’accesso alla rete locale. Open IPTV lo usa solo per trovare e controllare i televisori.</string>
     <string name="local_network_continue">Continua</string>
     <string name="local_network_open_settings">Apri le impostazioni dell’app</string>
 
@@ -341,4 +341,5 @@
     <string name="tizen_error_playback">Il televisore ha interrotto la riproduzione del flusso (%1$s). Riprova o guardalo sul telefono.</string>
     <string name="tizen_error_network">Il televisore ha perso la connessione al flusso (%1$s). Controlla la rete del televisore e riprova.</string>
     <string name="tizen_error_generic">L’app IPTV del televisore ha segnalato un errore (%1$s). Riprova o guardalo sul telefono.</string>
+    <string name="tizen_release_hint">Premi Indietro sul telecomando del televisore per liberare il canale</string>
 </resources>

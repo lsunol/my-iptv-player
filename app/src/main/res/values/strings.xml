@@ -355,4 +355,5 @@
     <string name="tizen_error_playback">The TV stopped playing the stream (%1$s). Try again or watch it on the phone.</string>
     <string name="tizen_error_network">The TV lost the connection to the stream (%1$s). Check the TV’s network and try again.</string>
     <string name="tizen_error_generic">The IPTV app on the TV reported an error (%1$s). Try again or watch it on the phone.</string>
+    <string name="tizen_release_hint">Press Back on the TV remote to release the channel on the TV</string>
 </resources>

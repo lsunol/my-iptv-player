@@ -340,4 +340,5 @@
     <string name="tizen_error_playback">El televisor dejó de reproducir la emisión (%1$s). Inténtalo de nuevo o míralo en el móvil.</string>
     <string name="tizen_error_network">El televisor perdió la conexión con la emisión (%1$s). Comprueba la red del televisor e inténtalo de nuevo.</string>
     <string name="tizen_error_generic">La app IPTV del televisor notificó un error (%1$s). Inténtalo de nuevo o míralo en el móvil.</string>
+    <string name="tizen_release_hint">Pulsa Atrás en el mando del televisor para liberar el canal</string>
 </resources>

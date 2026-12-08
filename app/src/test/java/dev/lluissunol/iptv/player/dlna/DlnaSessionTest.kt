@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -205,26 +206,59 @@ class LocalNetworkAndProbeTest {
         assertEquals(UiText.of(R.string.dlna_error_permission), done.error)
     }
 
-    private fun probed(status: Int?, t: FakeTransport) = DlnaSession(
+    private fun probed(plain: Int?, identified: Int?, t: FakeTransport) = DlnaSession(
         t, FakeDiscoverer(emptyList()), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
-        pollMs = 3_600_000, playRetryMs = 0, probe = StreamProbe { status }
+        pollMs = 3_600_000, playRetryMs = 0, probe = StreamProbe { _, id -> if (id) identified else plain }
     )
 
-    @Test fun probe403BlocksTheSend() = runBlocking {
+    @Test fun probe403OnlyWithoutUserAgentBlocksTheSend() = runBlocking {
         val t = FakeTransport()
-        val s = probed(403, t)
+        val s = probed(403, 200, t)
         s.sendNow(TV, "http://h/live/u/p/1.m3u8", "Chan")
         assertTrue(t.actions.isEmpty())
         assertEquals(DlnaPlayback.Failed(TV, UiText.of(R.string.dlna_error_provider_blocked)), s.playback.value)
     }
 
+    @Test fun probe403WithAndWithoutUserAgentStillSends() = runBlocking {
+        for (identified in listOf(403, null, 401, 500)) {
+            val t = FakeTransport()
+            val s = probed(403, identified, t)
+            s.sendNow(TV, "http://h/live/u/p/1.m3u8", "Chan")
+            assertEquals("identified $identified", DlnaPlayback.Playing(TV), s.playback.value)
+            s.stopNow()
+        }
+    }
+
     @Test fun otherProbeResultsStillSend() = runBlocking {
         for (status in listOf(null, 200, 404, 401, 500)) {
             val t = FakeTransport()
-            val s = probed(status, t)
+            val s = probed(status, 200, t)
             s.sendNow(TV, "http://h/live/u/p/1.m3u8", "Chan")
             assertEquals("status $status", DlnaPlayback.Playing(TV), s.playback.value)
             s.stopNow()
+        }
+    }
+
+    @Test fun forgetThenStopStillSendsStopToTheTv() = runBlocking {
+        val t = FakeTransport()
+        val s = session(t)
+        s.sendNow(TV, "http://h/live/u/p/1.m3u8", "Chan")
+        val before = t.actions.count { it == "Stop" }
+        s.forget()
+        s.stop()
+        assertEquals(before + 1, t.actions.count { it == "Stop" })
+        assertEquals(DlnaPlayback.Idle, s.playback.value)
+        assertEquals(null, s.current)
+    }
+
+    @Test fun sanitizerHidesHostsAndAddresses() {
+        for (m in listOf(
+            "Unable to resolve host \"provider.example\": No address",
+            "Failed to connect to provider.example/203.0.113.5:8080",
+            "failed to connect to /203.0.113.5:8080"
+        )) {
+            val out = DlnaLog.sanitize(m)
+            assertFalse(out, out.contains("provider") || out.contains("203.0.113") || out.contains("8080"))
         }
     }
 }

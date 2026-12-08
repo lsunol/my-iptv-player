@@ -47,6 +47,9 @@ internal object LanPicker {
 internal class AndroidLanNetworks(context: Context) : LanNetworkSource {
     private val app = context.applicationContext
 
+    @Volatile
+    private var lastLog: String? = null
+
     override fun networkFor(targetIp: String?): Network? {
         val cm = app.getSystemService(ConnectivityManager::class.java) ?: return null
         val active = cm.activeNetwork
@@ -65,10 +68,12 @@ internal class AndroidLanNetworks(context: Context) : LanNetworkSource {
             )
         }
         val picked = LanPicker.pick(candidates, targetIp)
-        DlnaLog.info(
-            "lan network: ${candidates.count { it.isLan }} LAN of ${candidates.size}, " +
-                "picked=${picked != null}, target=${targetIp ?: "-"}"
-        )
+        // Called for every DLNA/Tizen request (the 2.5 s poll too): log only on a change.
+        val line = "lan network: ${candidates.count { it.isLan }} LAN of ${candidates.size}, picked=${picked != null}"
+        if (line != lastLog) {
+            lastLog = line
+            DlnaLog.info(line)
+        }
         return picked
     }
 }

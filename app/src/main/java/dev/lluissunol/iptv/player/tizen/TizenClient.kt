@@ -109,7 +109,7 @@ internal class TizenHttpClient(private val clients: TizenClients) : TizenHttp {
             }
 
             override fun onResponse(call: Call, response: Response) {
-                cont.resume(response)
+                cont.resume(response) { _ -> response.close() }
             }
         })
     }

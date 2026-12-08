@@ -302,7 +302,7 @@
     <string name="unnamed_channel">Chaîne sans nom</string>
     <string name="unnamed_title">Sans titre</string>
     <string name="series_fallback">Série</string>
-    <string name="cast_to_tv">Caster sur le téléviseur</string>
+    <string name="cast_to_tv">Diffuser sur le téléviseur</string>
     <string name="cast_playing_on">Lecture sur %1$s</string>
     <string name="cast_playback_format">Le téléviseur ne peut pas lire le format de cette chaîne. Regardez-la sur le téléphone ou demandez à votre fournisseur une sortie HLS (m3u8).</string>
     <string name="cast_playback_load">Le téléviseur n’a pas pu lire cette chaîne. Certains fournisseurs bloquent la lecture sur d’autres appareils. Regardez-la sur le téléphone ou essayez la recopie d’écran.</string>
@@ -341,4 +341,5 @@
     <string name="tizen_error_playback">Le téléviseur a arrêté la lecture du flux (%1$s). Réessayez ou regardez-la sur le téléphone.</string>
     <string name="tizen_error_network">Le téléviseur a perdu la connexion au flux (%1$s). Vérifiez le réseau du téléviseur et réessayez.</string>
     <string name="tizen_error_generic">L’appli IPTV du téléviseur a signalé une erreur (%1$s). Réessayez ou regardez-la sur le téléphone.</string>
+    <string name="tizen_release_hint">Appuyez sur Retour sur la télécommande du téléviseur pour libérer la chaîne</string>
 </resources>

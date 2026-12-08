@@ -11,8 +11,17 @@ internal object DlnaLog {
     private const val TAG = "OpenIptvDlna"
     private val URL = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
 
+    // Messages such as `Unable to resolve host "x"` or `Failed to connect to x/1.2.3.4:8080`.
+    private val QUOTED_HOST = Regex("""host\s+"[^"]*"""", RegexOption.IGNORE_CASE)
+    private val HOST_PORT = Regex("""[^\s"'/]*/\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?|[\w.-]+:\d{2,5}""")
+
+    fun sanitize(message: String): String = message
+        .let { URL.replace(it, "<url>") }
+        .let { QUOTED_HOST.replace(it, "host <host>") }
+        .let { HOST_PORT.replace(it, "<host>") }
+
     fun describe(e: Throwable): String {
-        val msg = e.message?.let { URL.replace(it, "<url>").take(200) }
+        val msg = e.message?.let { sanitize(it).take(200) }
         return if (msg.isNullOrBlank()) e.javaClass.name else "${e.javaClass.name}: $msg"
     }
 

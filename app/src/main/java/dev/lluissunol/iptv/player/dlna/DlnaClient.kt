@@ -93,7 +93,7 @@ internal class DlnaClient(private val lan: LanNetworkSource? = null) : DlnaTrans
             }
 
             override fun onResponse(call: Call, response: Response) {
-                cont.resume(response)
+                cont.resume(response) { _ -> response.close() }
             }
         })
     }

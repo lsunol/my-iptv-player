@@ -117,11 +117,14 @@ In scope:
   (`ws://:8001`, then `wss://:8002`); otherwise a launch `POST` with the payload
   as the body, wait for `cast.ack`/`cast.ready`, then a `cast.play` with the
   same id. OkHttp only (HTTP + WebSocket), no new dependency. The wss
-  certificate is self-signed: a trust-all client exists only for that attempt,
-  is a separate OkHttp client, and is reachable only after the host passed the
-  private-IPv4 check. Same LAN rules as DLNA (Wi-Fi-bound sockets, no redirects).
-  The connection stays open for the session (channel change = new `cast.play`).
-  "Watch on phone" only closes the connection: the contract has no stop event.
+  certificate is self-signed: a trust-all client is used only for that attempt;
+  it is a separate OkHttp client, cached in memory for the life of the app, and
+  unreachable unless the host passed the private-IPv4 check. Same LAN rules as DLNA (Wi-Fi-bound sockets, no redirects).
+  The connection lives as long as the player screen: leaving it (including
+  changing channel, which goes back to the list) closes it, and the next channel
+  opens a new one (GET + WebSocket). "Watch on phone" only closes the connection:
+  the contract has no stop event, so the UI tells the user to press Back on the
+  TV remote. `cast.hello` is sent after opening the channel and after the launch POST.
   Logs carry type/route/code only, never the URL. The TV receives the URL (with
   credentials) and the title over the LAN, in clear over `ws://`. Not verified:
   the POST body reaching the app, whether the channel prompts for permission,

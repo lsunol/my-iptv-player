@@ -5,13 +5,19 @@ import okhttp3.Request
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Asks the provider what it would answer to a client that sends no User-Agent. */
+/** Asks the provider what it would answer to a client with or without a User-Agent. */
 internal fun interface StreamProbe {
-    /** HTTP status of the final response, or null when it could not be determined. Never throws. */
-    suspend fun status(url: String): Int?
+    /**
+     * HTTP status of the final response, or null when it could not be determined.
+     * [identified] false sends no User-Agent (as TVs do), true sends the app's own. Never throws.
+     */
+    suspend fun status(url: String, identified: Boolean): Int?
 }
 
-/** Whether the provider refuses unidentified clients (what some TVs are). */
+/** The provider let the app's own User-Agent through. */
+internal fun isIdentifiedOk(status: Int?): Boolean = status != null && status in 200..399
+
+/** A 403 for an unidentified client; it only means "blocked" if an identified one gets through. */
 internal fun isProviderBlock(status: Int?): Boolean = status == 403
 
 /**
@@ -21,15 +27,15 @@ internal fun isProviderBlock(status: Int?): Boolean = status == 403
 internal class NoUserAgentProbe(
     private val client: OkHttpClient = defaultClient()
 ) : StreamProbe {
-    override suspend fun status(url: String): Int? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    override suspend fun status(url: String, identified: Boolean): Int? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         try {
             var target = url
             var code: Int? = null
             for (hop in 0..1) {
-                val first = request(target, head = true)
+                val first = request(target, head = true, identified)
                 var (c, location) = first
                 if (c == 405 || c == 501) {
-                    val retry = request(target, head = false)
+                    val retry = request(target, head = false, identified)
                     c = retry.first
                     location = retry.second
                 }
@@ -44,16 +50,17 @@ internal class NoUserAgentProbe(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: IOException) {
-            DlnaLog.warn("probe", e)
+            DlnaLog.info("probe: ${e.javaClass.simpleName}")
             null
         } catch (e: Exception) {
-            DlnaLog.warn("probe", e)
+            DlnaLog.info("probe: ${e.javaClass.simpleName}")
             null
         }
     }
 
-    private fun request(url: String, head: Boolean): Pair<Int, String?> {
+    private fun request(url: String, head: Boolean, identified: Boolean): Pair<Int, String?> {
         val base = Request.Builder().url(url)
+        if (identified) base.header(IDENTIFIED_HEADER, "1")
         val request = if (head) base.head().build() else base.get().build()
         client.newCall(request).execute().use { r ->
             val location = r.header("Location")?.let { r.request.url.resolve(it)?.toString() }
@@ -62,6 +69,9 @@ internal class NoUserAgentProbe(
     }
 
     companion object {
+        /** Internal marker (never sent): keeps OkHttp's default User-Agent for this request. */
+        private const val IDENTIFIED_HEADER = "X-Open-Iptv-Identified"
+
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(4, TimeUnit.SECONDS)
             .readTimeout(4, TimeUnit.SECONDS)
@@ -70,7 +80,10 @@ internal class NoUserAgentProbe(
             .followSslRedirects(false)
             // Network interceptors run after OkHttp adds its default User-Agent.
             .addNetworkInterceptor { chain ->
-                chain.proceed(chain.request().newBuilder().removeHeader("User-Agent").build())
+                val req = chain.request()
+                val b = req.newBuilder().removeHeader(IDENTIFIED_HEADER)
+                if (req.header(IDENTIFIED_HEADER) == null) b.removeHeader("User-Agent")
+                chain.proceed(b.build())
             }
             .build()
     }

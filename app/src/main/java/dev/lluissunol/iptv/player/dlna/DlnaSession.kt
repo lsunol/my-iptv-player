@@ -47,7 +47,7 @@ internal class DlnaSession(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val pollMs: Long = 2_500,
     private val playRetryMs: Long = 800,
-    private val probe: StreamProbe = StreamProbe { null },
+    private val probe: StreamProbe = StreamProbe { _, _ -> null },
     private val now: () -> Long = System::currentTimeMillis
 ) {
     private val _search = MutableStateFlow<DlnaSearchState>(DlnaSearchState.Idle)
@@ -77,7 +77,7 @@ internal class DlnaSession(
 
     fun stopSearch() {
         searchJob?.cancel()
-        if (_search.value is DlnaSearchState.Searching) _search.value = DlnaSearchState.Idle
+        _search.value = DlnaSearchState.Idle // also drops stale results
     }
 
     suspend fun searchNow() {
@@ -143,6 +143,9 @@ internal class DlnaSession(
     // ---- playback --------------------------------------------------------
 
     fun send(device: DlnaRenderer, url: String, title: String) {
+        // Switching TV: the previous one must not keep pulling the stream.
+        val old = deviceOf(_playback.value)
+        if (old != null && old.id != device.id) scope.launch { sendStop(old) }
         sendJob?.cancel()
         sendJob = scope.launch { sendNow(device, url, title) }
     }
@@ -155,8 +158,12 @@ internal class DlnaSession(
             val kind = DlnaMedia.classify(url) ?: throw DlnaException(UiText.of(R.string.cast_playback_format))
             // Some providers refuse clients that send no User-Agent, as TVs do. Only a
             // clear 403 blocks the send; anything else (or a network error) goes ahead.
-            if (isProviderBlock(probe.status(url))) {
-                DlnaLog.info("send [${device.host}]: provider answers 403 without User-Agent, not sent")
+            // Only if the app's own User-Agent is let through is it the missing header
+            // (and not an expired account, an IP block...) that causes the 403.
+            if (isProviderBlock(probe.status(url, identified = false)) &&
+                isIdentifiedOk(probe.status(url, identified = true))
+            ) {
+                DlnaLog.info("send [${device.host}]: provider answers 403 without User-Agent only, not sent")
                 throw DlnaException(UiText.of(R.string.dlna_error_provider_blocked))
             }
             // A previous item may still be playing; the TV's answer to Stop is irrelevant.
@@ -236,25 +243,46 @@ internal class DlnaSession(
         }
     }
 
+    /**
+     * Everything that reads state (the device to stop, the cancellations) happens
+     * synchronously, so a `forget()` right after `stop()` cannot lose the device.
+     */
     fun stop() {
-        scope.launch { stopNow() }
+        val d = beginStop() ?: return
+        scope.launch { sendStop(d) }
     }
 
     suspend fun stopNow() {
+        val d = beginStop() ?: return
+        sendStop(d)
+    }
+
+    /** Cancels the jobs, resets the state and returns the TV that needs a `Stop`, if any. */
+    private fun beginStop(): DlnaRenderer? {
+        val active = _playback.value
+        val d = deviceOf(active) ?: current
         sendJob?.cancel()
         pollJob?.cancel()
-        val d = current
-        val active = _playback.value
         _playback.value = DlnaPlayback.Idle
-        if (d != null && active !is DlnaPlayback.Idle) {
-            try {
-                av(d, "Stop")
-            } catch (e: IOException) {
-                DlnaLog.warn("stop", e, d.host)
-            } catch (e: DlnaException) {
-                DlnaLog.warn("stop", e, d.host)
-            }
+        return if (d != null && active !is DlnaPlayback.Idle) d else null
+    }
+
+    private suspend fun sendStop(d: DlnaRenderer) {
+        try {
+            av(d, "Stop")
+        } catch (e: IOException) {
+            DlnaLog.warn("stop", e, d.host)
+        } catch (e: DlnaException) {
+            DlnaLog.warn("stop", e, d.host)
         }
+    }
+
+    private fun deviceOf(p: DlnaPlayback): DlnaRenderer? = when (p) {
+        is DlnaPlayback.Sending -> p.device
+        is DlnaPlayback.Playing -> p.device
+        is DlnaPlayback.Paused -> p.device
+        is DlnaPlayback.Failed -> p.device
+        DlnaPlayback.Idle -> null
     }
 
     /** Forget the remembered TV (used when the user switches to Cast). */

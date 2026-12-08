@@ -2,6 +2,7 @@ package dev.lluissunol.iptv.ui.player
 
 import dev.lluissunol.iptv.i18n.UiText
 import dev.lluissunol.iptv.i18n.asString
+import android.widget.Toast
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -231,10 +232,15 @@ fun PlayerScreen(
     // Phone takes over again after DLNA: the local player was stopped (not
     // paused) to free the provider connection, so prepare it again.
     fun watchOnPhone() {
+        // The TV app has no stop event: it keeps pulling the stream until the remote's Back.
+        val tizenWasActive = tizenState !is TizenPlayback.Idle
         dlna.forget()
         dlna.stop()
         tizen.forget()
         tizen.stop()
+        if (tizenWasActive) {
+            Toast.makeText(context, R.string.tizen_release_hint, Toast.LENGTH_LONG).show()
+        }
         playbackError = null
         if (!isCasting && exoPlayer.mediaItemCount > 0) {
             exoPlayer.prepare()

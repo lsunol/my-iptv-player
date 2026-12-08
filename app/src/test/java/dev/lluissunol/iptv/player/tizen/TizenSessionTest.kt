@@ -281,8 +281,10 @@ class TizenSessionTest {
     @Test fun channelChangeReusesTheConnectionWithANewId() = runBlocking {
         val http = FakeHttp(info = { app(true, true) })
         val ch = FakeChannel { c, text ->
-            val id = Regex("""\\"id\\":\\"(\w+)\\"""").find(text)!!.groupValues[1]
-            if ("cast.play" in text) c.push(ack(id))
+            if ("cast.play" in text) {
+                val id = Regex("""\\"id\\":\\"(\w+)\\"""").find(text)!!.groupValues[1]
+                c.push(ack(id))
+            }
         }.also { it.push(CONNECT) }
         val connector = FakeConnector { _, _ -> ch }
         val s = session(http, connector)
@@ -295,13 +297,35 @@ class TizenSessionTest {
         assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
     }
 
-    @Test fun repeatedIdIsNeverSentTwice() = runBlocking {
+    @Test fun helloIsSentAfterOpeningTheChannelAndAfterTheLaunchPost() = runBlocking {
+        val http = FakeHttp(info = { app(running = true, visible = false) })
+        val ch = FakeChannel().also { it.push(CONNECT) }
+        http.post = {
+            // The hello after the channel opened must already be on the wire by now.
+            assertEquals(1, ch.sent.count { m -> "cast.hello" in m })
+            ch.push(ack("aaaa1111")); HttpReply(200, "")
+        }
+        val s = session(http, FakeConnector { _, _ -> ch })
+        s.sendNow(TARGET, REQUEST)
+        assertEquals(2, ch.sent.count { "cast.hello" in it })
+        assertEquals(TizenPlayback.Playing(TARGET), s.playback.value)
+    }
+
+    @Test fun cancelledWhileConnectingClosesTheSocket() = runBlocking {
         val http = FakeHttp(info = { app(true, true) })
-        val ch = FakeChannel { c, text -> if ("cast.play" in text) c.push(ack("same")) }.also { it.push(CONNECT) }
-        val s = session(http, FakeConnector { _, _ -> ch }, ids = listOf("same", "same"))
-        s.sendNow(TARGET, REQUEST)
-        s.sendNow(TARGET, REQUEST)
-        assertEquals(1, ch.plays().size)
+        val ch = FakeChannel() // never answers: connect() waits
+        val s = session(http, FakeConnector { _, _ -> ch })
+        s.send(TARGET, REQUEST)
+        assertFalse(ch.closed)
+        s.stop()
+        assertTrue(ch.closed)
+        assertEquals(TizenPlayback.Idle, s.playback.value)
+    }
+
+    @Test fun codeFromTheTvIsSanitised() {
+        assertEquals("UNKNOWN", TizenProtocol.safeCode("<>!"))
+        assertEquals("OPEN_FAILED", TizenProtocol.safeCode("OPEN_FAILED"))
+        assertEquals(32, TizenProtocol.safeCode("A".repeat(500)).length)
     }
 
     @Test fun stopClosesTheConnectionAndGoesIdle() = runBlocking {

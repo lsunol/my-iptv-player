@@ -51,6 +51,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.CastDevice
@@ -156,14 +158,27 @@ internal fun SendToTvSheet(
             else -> PERM_BLOCKED
         }
     }
-    val castRoutes by rememberCastRoutes(enabled = permission == PERM_OK)
+    // Cast discovery runs in Google Play Services and needs no local-network permission.
+    val castRoutes by rememberCastRoutes(enabled = true)
+
+    // The user may grant it in Settings and come back.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (permission != PERM_OK && !LocalNetworkPermission.needsRequest(context)) permission = PERM_OK
+    }
 
     LaunchedEffect(permission) { if (permission == PERM_OK) dlna.startSearch() }
-    DisposableEffect(Unit) { onDispose { dlna.stopSearch() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            dlna.stopSearch()
+            tizen.clearTargets()
+        }
+    }
 
-    val dlnaDevices = (search as? DlnaSearchState.Done)?.devices.orEmpty()
+    // Stale results never show next to the permission message.
+    val dlnaDevices = if (permission == PERM_OK) (search as? DlnaSearchState.Done)?.devices.orEmpty() else emptyList()
     val entries = remember(castRoutes, dlnaDevices) { TvTargets.merge(castRoutes, dlnaDevices) }
-    val tizenTargets by tizen.targets.collectAsState()
+    val tizenDetected by tizen.targets.collectAsState()
+    val tizenTargets = if (permission == PERM_OK) tizenDetected else emptyList()
     // The TV app is probed for every renderer that may be a Samsung, whatever the format.
     LaunchedEffect(dlnaDevices) { tizen.detect(dlnaDevices) }
     val searching = search is DlnaSearchState.Searching
@@ -199,7 +214,8 @@ internal fun SendToTvSheet(
                     color = MaterialTheme.colorScheme.error
                 )
                 Spacer(Modifier.height(8.dp))
-                if (permission == PERM_DENIED) {
+                // Also when blocked: the dialog may have been closed without choosing.
+                run {
                     OutlinedButton(onClick = { launcher.launch(LocalNetworkPermission.NAME) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.local_network_continue))
                     }

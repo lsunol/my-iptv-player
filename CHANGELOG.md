@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 - Version 1.3.0 (versionCode 9).
+- Send to TV fixes: switching destination or "Watch on phone" now really sends
+  Stop to the DLNA TV; cancelling a Tizen send no longer leaves a socket open;
+  Cast is listed without the local-network permission; a provider 403 is only
+  reported as a block if the app's own User-Agent gets through; the provider's
+  host is no longer logged; `cast.hello` is sent; the permission is re-checked on
+  return from Settings; unified TV wording (it/pt/fr/de).
 - Send to TV: new destination "<TV name> · App IPTV" for the Open IPTV app on a
   Samsung (Tizen) TV. It appears next to Cast/DLNA when the app answers on the
   TV's local API, and plays any format (`.m3u8`, `.ts`, mp4...). The phone
@@ -10,8 +16,10 @@
   is already open) and shows the TV's errors (BAD_URL, OPEN_FAILED...) in plain
   words. Texts in all 7 languages. The TV receives the URL (with credentials)
   and the title over the LAN. PROVISIONAL: built from the receiver contract,
-  not verified on a real TV. "Watch on phone" only closes the connection (the
-  contract has no stop event).
+  not verified on a real TV. The connection lives while the player screen is open
+  (changing channel goes back to the list, so each channel opens a new one).
+  "Watch on phone" only closes it (the contract has no stop event) and tells the
+  user to press Back on the TV remote.
 - Send to TV (DLNA): every request to the TV now goes out through the same
   Wi-Fi/Ethernet network as the discovery (not the default network, which may be
   a VPN or mobile data); with no Wi-Fi it says so. The network picker prefers

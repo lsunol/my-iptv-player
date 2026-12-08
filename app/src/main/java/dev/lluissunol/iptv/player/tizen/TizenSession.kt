@@ -19,6 +19,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -108,11 +110,11 @@ internal class TizenSession(
 
     private class Conn(val ip: String, val channel: TizenChannel)
 
+    @Volatile
     private var conn: Conn? = null
     private var sendJob: Job? = null
     private var monitorJob: Job? = null
     private var detectJob: Job? = null
-    private val seenIds = HashSet<String>()
 
     // ---- detection -------------------------------------------------------
 
@@ -162,7 +164,6 @@ internal class TizenSession(
         current = target
         _playback.value = TizenPlayback.Sending(target)
         val id = newId()
-        if (!seenIds.add(id)) return // the same id is never sent twice
         try {
             val payload = TizenProtocol.payload(id, request.url, request.title, request.type, request.logo)
                 ?: throw TizenFailure(TizenProtocol.message("BAD_URL"))
@@ -170,11 +171,12 @@ internal class TizenSession(
             when (outcome) {
                 Outcome.Ok -> {
                     DlnaLog.info("tizen send: ok (${request.type.wire})")
+                    currentCoroutineContext().ensureActive() // stop() may have come in meanwhile
                     _playback.value = TizenPlayback.Playing(target)
                     if (channel != null) monitor(channel, id, target)
                 }
                 is Outcome.Error -> {
-                    DlnaLog.info("tizen send: rejected (${outcome.code})")
+                    DlnaLog.info("tizen send: rejected (${TizenProtocol.safeCode(outcome.code)})")
                     _playback.value = TizenPlayback.Failed(target, TizenProtocol.message(outcome.code))
                 }
             }
@@ -183,6 +185,8 @@ internal class TizenSession(
         } catch (e: DlnaException) {
             _playback.value = TizenPlayback.Failed(target, e.text)
         } catch (e: CancellationException) {
+            // Cancelled mid-send (stop(), another send): never leave a half-open socket behind.
+            closeConn()
             throw e
         } catch (e: Exception) {
             DlnaLog.warn("tizen send", e, target.ip)
@@ -212,6 +216,7 @@ internal class TizenSession(
         }
 
         val (channel, readySeen) = connect(target.ip)
+        channel?.send(TizenProtocol.hello()) // provokes a cast.ready from an app already connected
         if (channel != null && info.running && info.visible) {
             DlnaLog.info("tizen send: via channel (app in foreground)")
             channel.send(TizenProtocol.play(payload))
@@ -233,6 +238,7 @@ internal class TizenSession(
             closeConn()
             throw noAck()
         }
+        channel?.send(TizenProtocol.hello())
         if (channel == null) {
             // No acknowledgements without the channel: the app running is the only evidence.
             repeat(timing.pollTries) {
@@ -268,15 +274,20 @@ internal class TizenSession(
             val ch = connector.open(ip, secure) ?: continue
             var ready = false
             var ok = true
-            withTimeoutOrNull(timing.connectMs) {
-                while (true) {
-                    when (next(ch)) {
-                        TizenEvent.Connect -> return@withTimeoutOrNull
-                        TizenEvent.Ready -> { ready = true; return@withTimeoutOrNull }
-                        TizenEvent.Unauthorized, TizenEvent.Closed -> { ok = false; return@withTimeoutOrNull }
-                        else -> Unit
+            try {
+                withTimeoutOrNull(timing.connectMs) {
+                    while (true) {
+                        when (next(ch)) {
+                            TizenEvent.Connect -> return@withTimeoutOrNull
+                            TizenEvent.Ready -> { ready = true; return@withTimeoutOrNull }
+                            TizenEvent.Unauthorized, TizenEvent.Closed -> { ok = false; return@withTimeoutOrNull }
+                            else -> Unit
+                        }
                     }
                 }
+            } catch (t: Throwable) {
+                ch.close() // cancelled while waiting: not yet in `conn`, nobody else would close it
+                throw t
             }
             // A timeout is accepted: some TVs say nothing until the user allows the phone.
             if (!ok) {
@@ -376,5 +387,11 @@ internal class TizenSession(
     /** Forget the remembered TV (the user went back to the phone or picked another route). */
     fun forget() {
         current = null
+    }
+
+    /** Drops the detected TVs (they are stale once the sheet closes). */
+    fun clearTargets() {
+        detectJob?.cancel()
+        _targets.value = emptyList()
     }
 }

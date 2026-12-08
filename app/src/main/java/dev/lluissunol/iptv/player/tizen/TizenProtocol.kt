@@ -122,9 +122,14 @@ internal object TizenProtocol {
         return TizenAppInfo(running = flag("running"), visible = flag("visible"))
     }
 
+    /** A code from the TV is untrusted: 32 chars of `[A-Za-z0-9_]`, or `UNKNOWN`. */
+    fun safeCode(code: String?): String =
+        (code ?: "").take(32).filter { (it in 'A'..'Z') || (it in 'a'..'z') || (it in '0'..'9') || it == '_' }
+            .ifEmpty { "UNKNOWN" }
+
     /** Readable message for a rejection / playback code of the contract (§4). */
     fun message(code: String?): UiText {
-        val c = (code ?: "").take(32).filter { it.isLetterOrDigit() || it == '_' }.ifEmpty { "UNKNOWN" }
+        val c = safeCode(code)
         return when (c) {
             "BAD_URL" -> UiText.of(R.string.tizen_error_bad_url, c)
             "BAD_FORMAT", "BAD_VERSION", "NO_URL", "BAD_TYPE", "TOO_LARGE" -> UiText.of(R.string.tizen_error_bad_request, c)
