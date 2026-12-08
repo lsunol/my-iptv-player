@@ -1,6 +1,18 @@
 package dev.lluissunol.iptv.ui.player
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.Button
+import dev.lluissunol.iptv.player.dlna.LocalNetworkPermission
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,10 +85,11 @@ private fun castSelector(): MediaRouteSelector = MediaRouteSelector.Builder()
 
 /** Cast routes in range while the picker is open. Empty when Cast cannot run on this device. */
 @Composable
-private fun rememberCastRoutes(): State<List<CastCandidate>> {
+private fun rememberCastRoutes(enabled: Boolean): State<List<CastCandidate>> {
     val context = LocalContext.current
     val routes = remember { mutableStateOf<List<CastCandidate>>(emptyList()) }
-    DisposableEffect(Unit) {
+    DisposableEffect(enabled) {
+        if (!enabled) return@DisposableEffect onDispose { }
         val router = runCatching { MediaRouter.getInstance(context.applicationContext) }.getOrNull()
         val selector = runCatching { castSelector() }.getOrNull()
         if (router == null || selector == null) {
@@ -124,15 +137,32 @@ internal fun SendToTvSheet(
 ) {
     val kind = remember(channelUrl) { dev.lluissunol.iptv.player.dlna.DlnaMedia.classify(channelUrl) }
     val search by dlna.search.collectAsState()
-    val castRoutes by rememberCastRoutes()
+    val context = LocalContext.current
 
-    LaunchedEffect(Unit) { dlna.startSearch() }
+    // Android 17 enforces ACCESS_LOCAL_NETWORK: ask (after a short explanation) before searching.
+    var permission by remember {
+        mutableIntStateOf(if (LocalNetworkPermission.needsRequest(context)) PERM_EXPLAIN else PERM_OK)
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permission = when {
+            granted -> PERM_OK
+            context.findActivity()?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, LocalNetworkPermission.NAME)
+            } == true -> PERM_DENIED
+            else -> PERM_BLOCKED
+        }
+    }
+    val castRoutes by rememberCastRoutes(enabled = permission == PERM_OK)
+
+    LaunchedEffect(permission) { if (permission == PERM_OK) dlna.startSearch() }
     DisposableEffect(Unit) { onDispose { dlna.stopSearch() } }
 
     val dlnaDevices = (search as? DlnaSearchState.Done)?.devices.orEmpty()
     val entries = remember(castRoutes, dlnaDevices) { TvTargets.merge(castRoutes, dlnaDevices) }
     val searching = search is DlnaSearchState.Searching
     val error = (search as? DlnaSearchState.Done)?.error
+    val permissionFailure = permission == PERM_OK && (search as? DlnaSearchState.Done)?.permissionDenied == true
+    val blocked = permission == PERM_BLOCKED || permission == PERM_DENIED || permissionFailure
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -149,6 +179,29 @@ internal fun SendToTvSheet(
                 Spacer(Modifier.height(8.dp))
             }
 
+            if (permission == PERM_EXPLAIN) {
+                Text(stringResource(R.string.local_network_rationale), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { launcher.launch(LocalNetworkPermission.NAME) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.local_network_continue))
+                }
+            } else if (blocked) {
+                Text(
+                    stringResource(R.string.dlna_error_permission),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(Modifier.height(8.dp))
+                if (permission == PERM_DENIED) {
+                    OutlinedButton(onClick = { launcher.launch(LocalNetworkPermission.NAME) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.local_network_continue))
+                    }
+                }
+                Button(onClick = { openAppSettings(context) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.local_network_open_settings))
+                }
+            }
+
             if (searching) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -163,20 +216,37 @@ internal fun SendToTvSheet(
                 }
             }
 
-            if (!searching && entries.isEmpty()) {
+            if (permission == PERM_OK && !permissionFailure && !searching && entries.isEmpty()) {
                 Text(
                     text = (error?.asString()) ?: stringResource(R.string.send_to_tv_none),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (!searching) {
+            if (permission == PERM_OK && !permissionFailure && !searching) {
                 TextButton(onClick = { dlna.startSearch() }) {
                     Text(stringResource(R.string.send_to_tv_search_again))
                 }
             }
         }
     }
+}
+
+private const val PERM_OK = 0
+private const val PERM_EXPLAIN = 1
+private const val PERM_DENIED = 2
+private const val PERM_BLOCKED = 3
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun openAppSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(intent) }
 }
 
 @Composable

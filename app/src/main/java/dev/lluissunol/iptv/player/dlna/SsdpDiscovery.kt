@@ -1,9 +1,6 @@
 package dev.lluissunol.iptv.player.dlna
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import dev.lluissunol.iptv.R
 import dev.lluissunol.iptv.i18n.UiText
@@ -31,26 +28,19 @@ internal class DlnaException(val text: UiText) : Exception()
  * never leaves through mobile data. The multicast lock is held only while
  * searching and always released.
  */
-internal class SsdpDiscovery(context: Context) : DlnaDiscoverer {
+internal class SsdpDiscovery(context: Context, private val lan: LanNetworkSource = AndroidLanNetworks(context)) : DlnaDiscoverer {
     private val app = context.applicationContext
 
-    private fun lanNetwork(): Network? {
-        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return null
-        return cm.allNetworks.firstOrNull { n ->
-            val caps = cm.getNetworkCapabilities(n) ?: return@firstOrNull false
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-        }
-    }
-
     override suspend fun discover(): List<SsdpHit> = withContext(Dispatchers.IO) {
-        val network = lanNetwork() ?: throw DlnaException(UiText.of(R.string.dlna_error_no_wifi))
+        val network = lan.networkFor(null) ?: throw DlnaException(UiText.of(R.string.dlna_error_no_wifi))
         val wifi = app.applicationContext.getSystemService(WifiManager::class.java)
         val lock = wifi?.createMulticastLock("open-iptv-ssdp")?.apply { setReferenceCounted(false) }
         lock?.acquire()
         val socket = MulticastSocket(null)
         try {
             socket.reuseAddress = true
+            // Network.bindSocket(DatagramSocket) binds an unbound socket to the wildcard
+            // address itself, and accepts an already bound one, so this order is valid.
             socket.bind(InetSocketAddress(0))
             network.bindSocket(socket)
             socket.timeToLive = 2

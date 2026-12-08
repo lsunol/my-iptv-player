@@ -302,14 +302,14 @@
     <string name="unnamed_channel">Chaîne sans nom</string>
     <string name="unnamed_title">Sans titre</string>
     <string name="series_fallback">Série</string>
-    <string name="cast_to_tv">Caster sur la télé</string>
+    <string name="cast_to_tv">Caster sur le téléviseur</string>
     <string name="cast_playing_on">Lecture sur %1$s</string>
-    <string name="cast_playback_format">La télé ne peut pas lire le format de cette chaîne. Regardez-la sur le téléphone ou demandez à votre fournisseur une sortie HLS (m3u8).</string>
-    <string name="cast_playback_load">La télé n’a pas pu lire cette chaîne. Certains fournisseurs bloquent la lecture sur d’autres appareils. Regardez-la sur le téléphone ou essayez la recopie d’écran.</string>
+    <string name="cast_playback_format">Le téléviseur ne peut pas lire le format de cette chaîne. Regardez-la sur le téléphone ou demandez à votre fournisseur une sortie HLS (m3u8).</string>
+    <string name="cast_playback_load">Le téléviseur n’a pas pu lire cette chaîne. Certains fournisseurs bloquent la lecture sur d’autres appareils. Regardez-la sur le téléphone ou essayez la recopie d’écran.</string>
     <string name="cast_watch_on_phone">Regarder sur le téléphone</string>
 
     <!-- Send to TV (Cast + DLNA) -->
-    <string name="send_to_tv">Envoyer à la télé</string>
+    <string name="send_to_tv">Envoyer au téléviseur</string>
     <string name="send_to_tv_searching">Recherche de téléviseurs…</string>
     <string name="send_to_tv_none">Aucun téléviseur trouvé. Vérifiez qu’il est allumé et sur le même Wi-Fi que ce téléphone (pas un réseau invité), puis relancez la recherche.</string>
     <string name="send_to_tv_search_again">Rechercher à nouveau</string>
@@ -319,9 +319,14 @@
     <string name="dlna_pause">Pause</string>
     <string name="dlna_resume">Reprendre</string>
     <string name="dlna_sending_to">Envoi vers %1$s…</string>
-    <string name="dlna_error_no_wifi">Connectez le téléphone au même Wi-Fi que la télé.</string>
-    <string name="dlna_error_rejected">La télé a refusé le téléphone. Acceptez l’invite sur la télé ou autorisez-le dans Paramètres › Général › Gestionnaire d’appareils externes.</string>
-    <string name="dlna_error_unreachable">Impossible de joindre la télé. Vérifiez qu’elle est allumée et sur le même Wi-Fi.</string>
-    <string name="dlna_error_stopped">La télé a arrêté la lecture. Regardez sur le téléphone ou renvoyez la chaîne.</string>
-    <string name="dlna_error_command">La télé n’a pas accepté la commande (code %1$d). Éteignez-la puis rallumez-la, ou regardez la chaîne sur le téléphone.</string>
+    <string name="dlna_error_no_wifi">Connectez le téléphone au même Wi-Fi que le téléviseur.</string>
+    <string name="dlna_error_rejected">Le téléviseur a refusé le téléphone. Acceptez l’invite sur le téléviseur ou autorisez-le dans Paramètres › Général › Gestionnaire d’appareils externes.</string>
+    <string name="dlna_error_unreachable">Impossible de joindre le téléviseur. Vérifiez qu’il est allumé et sur le même Wi-Fi.</string>
+    <string name="dlna_error_stopped">Le téléviseur a arrêté la lecture. Regardez sur le téléphone ou renvoyez la chaîne.</string>
+    <string name="dlna_error_command">Le téléviseur n’a pas accepté la commande (code %1$d). Éteignez-le puis rallumez-le, ou regardez la chaîne sur le téléphone.</string>
+    <string name="dlna_error_provider_blocked">Votre fournisseur bloque le téléviseur (il refuse les requêtes non identifiées). Regardez la chaîne sur le téléphone.</string>
+    <string name="dlna_error_permission">Autorisez l’accès au « réseau local » pour trouver des téléviseurs. Android bloque la recherche sans cette autorisation.</string>
+    <string name="local_network_rationale">Pour trouver des téléviseurs sur votre Wi-Fi, Android demande l’accès au réseau local. Open IPTV ne l’utilise que pour trouver et contrôler des téléviseurs.</string>
+    <string name="local_network_continue">Continuer</string>
+    <string name="local_network_open_settings">Ouvrir les paramètres de l’app</string>
 </resources>

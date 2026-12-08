@@ -147,3 +147,35 @@ class DlnaCoreTest {
         assertFalse(LocalNetwork.isLocalIpv4(null))
     }
 }
+
+class LanPickerTest {
+    private fun c(h: String, lan: Boolean = true, vpn: Boolean = false, ok: Boolean = true, active: Boolean = false, vararg ip: String) =
+        LanCandidate(h, lan, vpn, ok, active, ip.toList())
+
+    @org.junit.Test fun ignoresMobileData() {
+        org.junit.Assert.assertNull(LanPicker.pick(listOf(c("cell", lan = false)), null))
+    }
+
+    @org.junit.Test fun prefersTheSubnetOfTheTarget() {
+        val picked = LanPicker.pick(
+            listOf(c("a", active = true, ip = arrayOf("10.0.0.5")), c("b", ok = false, ip = arrayOf("192.168.50.12"))),
+            "192.168.50.4"
+        )
+        org.junit.Assert.assertEquals("b", picked)
+    }
+
+    @org.junit.Test fun prefersNonVpnThenValidatedThenActive() {
+        org.junit.Assert.assertEquals("w", LanPicker.pick(listOf(c("v", vpn = true, active = true), c("w", ok = false)), null))
+        org.junit.Assert.assertEquals("ok", LanPicker.pick(listOf(c("bad", ok = false, active = true), c("ok")), null))
+    }
+
+    @org.junit.Test fun lanWithoutInternetIsStillUsable() {
+        org.junit.Assert.assertEquals("x", LanPicker.pick(listOf(c("x", ok = false)), "192.168.1.9"))
+    }
+
+    @org.junit.Test fun logMessagesNeverCarryUrls() {
+        val d = DlnaLog.describe(java.io.IOException("failed http://u:p@host/live/u/p/1.m3u8 now"))
+        org.junit.Assert.assertFalse(d.contains("host/live"))
+        org.junit.Assert.assertTrue(d.contains("<url>"))
+    }
+}

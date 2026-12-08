@@ -324,4 +324,9 @@
     <string name="dlna_error_unreachable">Impossibile contattare la TV. Controlla che sia accesa e sulla stessa rete Wi-Fi.</string>
     <string name="dlna_error_stopped">La TV ha interrotto la riproduzione. Guarda sul telefono o invia di nuovo il canale.</string>
     <string name="dlna_error_command">La TV non ha accettato il comando (codice %1$d). Spegnila e riaccendila oppure guarda il canale sul telefono.</string>
+    <string name="dlna_error_provider_blocked">Il tuo fornitore blocca la TV (rifiuta le richieste non identificate). Guarda il canale sul telefono.</string>
+    <string name="dlna_error_permission">Consenti l’accesso alla «rete locale» per trovare le TV. Senza questa autorizzazione Android blocca la ricerca.</string>
+    <string name="local_network_rationale">Per trovare le TV sulla tua rete Wi-Fi, Android chiede l’accesso alla rete locale. Open IPTV lo usa solo per trovare e controllare le TV.</string>
+    <string name="local_network_continue">Continua</string>
+    <string name="local_network_open_settings">Apri le impostazioni dell’app</string>
 </resources>

@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+- Send to TV (DLNA): every request to the TV now goes out through the same
+  Wi-Fi/Ethernet network as the discovery (not the default network, which may be
+  a VPN or mobile data); with no Wi-Fi it says so. The network picker prefers
+  the one on the TV's /24, not a VPN, validated. Unexpected errors in discovery
+  and sending are logged (tag `OpenIptvDlna`, never stream URLs) and no longer
+  crash the app.
+- Wording: "televisor" instead of "tele" in Catalan, Spanish and French.
+- Send to TV, Android 17: `ACCESS_LOCAL_NETWORK` is enforced even at targetSdk 36
+  (SSDP failed with `sendto failed: EPERM`). Opening "Send to TV" now explains
+  and asks for the permission, then starts the search (Cast + DLNA); if denied
+  (or "don't ask again") it says so and offers a button to the app settings.
+  EPERM/SecurityException during discovery or sending maps to that message
+  instead of "couldn't reach the TV". Older Android versions are untouched.
+- Send to TV (DLNA): before sending, the phone makes a HEAD/GET without
+  User-Agent to the channel (short timeout, one redirect at most, URL never
+  logged). On a 403 it says the provider blocks the TV and does not send; any
+  other result or network error sends anyway.
+- Version 1.2.2 (versionCode 8).
+- Version 1.2.1 (versionCode 7).
+
 ## [1.2.0] - 2026-12-07
 
 - Send to TV: the Cast button is now a single "Send to TV" button that lists

@@ -6,8 +6,10 @@ import coil.ImageLoaderFactory
 import dev.lluissunol.iptv.data.ImageHostHealth
 import dev.lluissunol.iptv.data.PlaylistRepository
 import dev.lluissunol.iptv.data.SettingsStore
+import dev.lluissunol.iptv.player.dlna.AndroidLanNetworks
 import dev.lluissunol.iptv.player.dlna.DlnaClient
 import dev.lluissunol.iptv.player.dlna.DlnaSession
+import dev.lluissunol.iptv.player.dlna.NoUserAgentProbe
 import dev.lluissunol.iptv.player.dlna.SsdpDiscovery
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -40,7 +42,10 @@ class OpenTvApplication : Application(), ImageLoaderFactory {
         .build()
 
     /** App-wide DLNA control point; outlives the player screen so Stop is always delivered. */
-    internal val dlnaSession: DlnaSession by lazy { DlnaSession(DlnaClient(), SsdpDiscovery(this)) }
+    internal val dlnaSession: DlnaSession by lazy {
+        val lan = AndroidLanNetworks(this)
+        DlnaSession(DlnaClient(lan), SsdpDiscovery(this, lan), probe = NoUserAgentProbe())
+    }
 
     val settingsStore: SettingsStore by lazy { SettingsStore(this) }
 

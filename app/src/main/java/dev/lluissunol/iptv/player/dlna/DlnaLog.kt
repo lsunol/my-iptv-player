@@ -1,0 +1,32 @@
+package dev.lluissunol.iptv.player.dlna
+
+import android.util.Log
+
+/**
+ * Diagnostics for the DLNA layer. Logs the phase, the exception class and a
+ * sanitised message. Never a stream URL: any URL inside a message is replaced
+ * (the TV's IP and port are passed explicitly in [where]).
+ */
+internal object DlnaLog {
+    private const val TAG = "OpenIptvDlna"
+    private val URL = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+
+    fun describe(e: Throwable): String {
+        val msg = e.message?.let { URL.replace(it, "<url>").take(200) }
+        return if (msg.isNullOrBlank()) e.javaClass.name else "${e.javaClass.name}: $msg"
+    }
+
+    fun warn(phase: String, e: Throwable, where: String? = null) {
+        val line = buildString {
+            append(phase)
+            if (where != null) append(" [").append(where).append(']')
+            append(": ").append(describe(e))
+        }
+        // android.util.Log is not available in plain JVM unit tests.
+        runCatching { Log.w(TAG, line) }
+    }
+
+    fun info(message: String) {
+        runCatching { Log.i(TAG, message) }
+    }
+}

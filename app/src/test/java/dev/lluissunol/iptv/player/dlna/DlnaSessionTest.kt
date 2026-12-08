@@ -177,3 +177,54 @@ class DlnaSessionTest {
         assertEquals(UiText.of(R.string.dlna_error_no_wifi), done.error)
     }
 }
+
+class LocalNetworkAndProbeTest {
+    @Test fun permissionIsRequestedOnApi37OrWhenKnown() {
+        assertTrue(LocalNetworkPermission.needsRequest(37, permissionKnown = false, granted = false))
+        assertTrue(LocalNetworkPermission.needsRequest(36, permissionKnown = true, granted = false))
+        assertEquals(false, LocalNetworkPermission.needsRequest(36, permissionKnown = false, granted = false))
+        assertEquals(false, LocalNetworkPermission.needsRequest(24, permissionKnown = false, granted = false))
+        assertEquals(false, LocalNetworkPermission.needsRequest(37, permissionKnown = true, granted = true))
+    }
+
+    @Test fun epermAndSecurityExceptionAreMissingPermission() {
+        assertTrue(LocalNetworkPermission.isPermissionFailure(java.net.SocketException("sendto failed: EPERM (Operation not permitted)")))
+        assertTrue(LocalNetworkPermission.isPermissionFailure(SecurityException("x")))
+        assertTrue(LocalNetworkPermission.isPermissionFailure(RuntimeException("wrap", SecurityException("x"))))
+        assertEquals(false, LocalNetworkPermission.isPermissionFailure(java.net.SocketTimeoutException("timeout")))
+    }
+
+    @Test fun discoveryEpermShowsPermissionMessage() = runBlocking {
+        val d = object : DlnaDiscoverer {
+            override suspend fun discover(): List<SsdpHit> = throw java.net.SocketException("sendto failed: EPERM (Operation not permitted)")
+        }
+        val s = session(FakeTransport(), d)
+        s.searchNow()
+        val done = s.search.value as DlnaSearchState.Done
+        assertTrue(done.permissionDenied)
+        assertEquals(UiText.of(R.string.dlna_error_permission), done.error)
+    }
+
+    private fun probed(status: Int?, t: FakeTransport) = DlnaSession(
+        t, FakeDiscoverer(emptyList()), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+        pollMs = 3_600_000, playRetryMs = 0, probe = StreamProbe { status }
+    )
+
+    @Test fun probe403BlocksTheSend() = runBlocking {
+        val t = FakeTransport()
+        val s = probed(403, t)
+        s.sendNow(TV, "http://h/live/u/p/1.m3u8", "Chan")
+        assertTrue(t.actions.isEmpty())
+        assertEquals(DlnaPlayback.Failed(TV, UiText.of(R.string.dlna_error_provider_blocked)), s.playback.value)
+    }
+
+    @Test fun otherProbeResultsStillSend() = runBlocking {
+        for (status in listOf(null, 200, 404, 401, 500)) {
+            val t = FakeTransport()
+            val s = probed(status, t)
+            s.sendNow(TV, "http://h/live/u/p/1.m3u8", "Chan")
+            assertEquals("status $status", DlnaPlayback.Playing(TV), s.playback.value)
+            s.stopNow()
+        }
+    }
+}

@@ -7,8 +7,9 @@
       DLNA: SSDP discovery needs the multicast lock and the list of networks to
       bind the socket to Wi-Fi/Ethernet. All are normal permissions (no dialog).
       NEARBY_WIFI_DEVICES is deliberately absent: it covers Wi-Fi scanning/Aware/
-      Direct, not UDP sockets. ACCESS_LOCAL_NETWORK has no effect at targetSdk 36
-      and prepares the app for the day the target is raised.
+      Direct, not UDP sockets. ACCESS_LOCAL_NETWORK is a runtime permission enforced from Android 17
+      even at targetSdk 36 (SSDP fails with EPERM without it); the app asks for it
+      when the picker opens. Before API 37 it is unknown and has no effect.
     -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

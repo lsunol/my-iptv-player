@@ -1,5 +1,8 @@
 package dev.lluissunol.iptv.player.dlna
 
+import android.net.Network
+import dev.lluissunol.iptv.R
+import dev.lluissunol.iptv.i18n.UiText
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
@@ -25,14 +28,32 @@ internal interface DlnaTransport {
  * stream URL is never replayed elsewhere), no cache, and every request is
  * refused unless the host is a private/link-local IPv4 literal.
  */
-internal class DlnaClient : DlnaTransport {
-    private val client = OkHttpClient.Builder()
+internal class DlnaClient(private val lan: LanNetworkSource? = null) : DlnaTransport {
+    private val base = OkHttpClient.Builder()
         .connectTimeout(3, TimeUnit.SECONDS)
         .readTimeout(5, TimeUnit.SECONDS)
         .writeTimeout(5, TimeUnit.SECONDS)
         .followRedirects(false)
         .followSslRedirects(false)
         .build()
+
+    private var bound: Pair<Network, OkHttpClient>? = null
+
+    /**
+     * Every request goes out through the Wi-Fi/Ethernet network (same as the SSDP
+     * socket), never the default one, which may be a VPN or mobile data. The bound
+     * client is rebuilt only when the network changes.
+     */
+    @Synchronized
+    private fun clientFor(url: String): OkHttpClient {
+        val source = lan ?: return base
+        val network = source.networkFor(DeviceDescription.hostOf(url))
+            ?: throw DlnaException(UiText.of(R.string.dlna_error_no_wifi))
+        bound?.let { if (it.first == network) return it.second }
+        val client = base.newBuilder().socketFactory(network.socketFactory).build()
+        bound = network to client
+        return client
+    }
 
     override suspend fun fetch(url: String): String {
         val reply = execute(Request.Builder().url(guard(url)).get().build())
@@ -55,7 +76,7 @@ internal class DlnaClient : DlnaTransport {
     }
 
     private suspend fun execute(request: Request): HttpReply {
-        val response = client.newCall(request).await()
+        val response = clientFor(request.url.toString()).newCall(request).await()
         response.use {
             val source = it.body?.source() ?: return HttpReply(it.code, "")
             source.request(SafeXml.MAX_CHARS.toLong())

@@ -320,4 +320,9 @@
     <string name="dlna_error_unreachable">Der Fernseher ist nicht erreichbar. Prüfe, ob er eingeschaltet und im selben WLAN ist.</string>
     <string name="dlna_error_stopped">Der Fernseher hat die Wiedergabe beendet. Schau auf dem Telefon oder sende den Kanal erneut.</string>
     <string name="dlna_error_command">Der Fernseher hat den Befehl nicht akzeptiert (Code %1$d). Schalte ihn aus und wieder ein oder schau den Kanal auf dem Telefon.</string>
+    <string name="dlna_error_provider_blocked">Dein Anbieter blockiert den Fernseher (er lehnt nicht identifizierte Anfragen ab). Schau den Kanal auf dem Telefon.</string>
+    <string name="dlna_error_permission">Erlaube den Zugriff auf das „lokale Netzwerk“, um Fernseher zu finden. Ohne diese Berechtigung blockiert Android die Suche.</string>
+    <string name="local_network_rationale">Um Fernseher in deinem WLAN zu finden, bittet Android um Zugriff auf das lokale Netzwerk. Open IPTV nutzt ihn nur, um Fernseher zu finden und zu steuern.</string>
+    <string name="local_network_continue">Weiter</string>
+    <string name="local_network_open_settings">App-Einstellungen öffnen</string>
 </resources>

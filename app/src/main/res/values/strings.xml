@@ -333,6 +333,11 @@
     <string name="dlna_error_unreachable">Couldn’t reach the TV. Check that it is on and on the same Wi-Fi.</string>
     <string name="dlna_error_stopped">The TV stopped playing. Watch on the phone or send the channel again.</string>
     <string name="dlna_error_command">The TV didn’t accept the command (code %1$d). Turn it off and on again, or watch the channel on the phone.</string>
+    <string name="dlna_error_provider_blocked">Your provider blocks the TV (it rejects unidentified requests). Watch the channel on the phone.</string>
+    <string name="dlna_error_permission">Allow “Local network” access to find TVs. Android blocks the search without it.</string>
+    <string name="local_network_rationale">To find TVs on your Wi-Fi, Android asks you to allow access to the local network. Open IPTV only uses it to find and control TVs.</string>
+    <string name="local_network_continue">Continue</string>
+    <string name="local_network_open_settings">Open app settings</string>
     <string name="tv_protocol_cast" translatable="false">Cast</string>
     <string name="tv_protocol_dlna" translatable="false">DLNA</string>
     <string name="tv_entry_label" translatable="false">%1$s · %2$s</string>

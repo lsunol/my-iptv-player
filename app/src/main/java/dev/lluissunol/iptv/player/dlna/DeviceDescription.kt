@@ -119,4 +119,6 @@ internal object DeviceDescription {
     }
 
     fun hostOf(url: String): String? = try { URI(url).host } catch (_: Exception) { null }
+
+    fun portOf(url: String): Int? = try { URI(url).port.takeIf { it > 0 } } catch (_: Exception) { null }
 }
