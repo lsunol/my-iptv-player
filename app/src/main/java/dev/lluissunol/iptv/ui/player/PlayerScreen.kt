@@ -47,6 +47,9 @@ import dev.lluissunol.iptv.player.TvProtocol
 import dev.lluissunol.iptv.player.dlna.DlnaMedia
 import dev.lluissunol.iptv.player.dlna.DlnaPlayback
 import dev.lluissunol.iptv.player.dlna.DlnaRenderer
+import dev.lluissunol.iptv.player.tizen.TizenPlayback
+import dev.lluissunol.iptv.player.tizen.TizenRequest
+import dev.lluissunol.iptv.player.tizen.TizenTarget
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -132,7 +135,15 @@ fun PlayerScreen(
         else -> null
     }
     val dlnaFailed = dlnaState as? DlnaPlayback.Failed
-    val isOnTv = isCasting || dlnaDevice != null
+    val tizen = remember { (context.applicationContext as OpenTvApplication).tizenSession }
+    val tizenState by tizen.playback.collectAsState()
+    val tizenTarget = when (val st = tizenState) {
+        is TizenPlayback.Sending -> st.target
+        is TizenPlayback.Playing -> st.target
+        else -> null
+    }
+    val tizenFailed = tizenState as? TizenPlayback.Failed
+    val isOnTv = isCasting || dlnaDevice != null || tizenTarget != null
     var sheetOpen by remember { mutableStateOf(false) }
     var preferDlna by remember { mutableStateOf(false) }
     // Set when Cast failed to load, which earns the "Try over DLNA" offer.
@@ -222,6 +233,8 @@ fun PlayerScreen(
     fun watchOnPhone() {
         dlna.forget()
         dlna.stop()
+        tizen.forget()
+        tizen.stop()
         playbackError = null
         if (!isCasting && exoPlayer.mediaItemCount > 0) {
             exoPlayer.prepare()
@@ -238,8 +251,19 @@ fun PlayerScreen(
         dlna.send(target, channel.url, channel.name)
     }
 
+    fun sendToTizen(target: TizenTarget) {
+        if (isCasting) endCastSession(context)
+        dlna.forget()
+        dlna.stop()
+        playbackError = null
+        castLoadFailed = false
+        exoPlayer.stop()
+        isFullscreen = false
+        tizen.send(target, TizenRequest.of(channel))
+    }
+
     // Leaving the screen stops the TV; the chosen TV is remembered in memory.
-    DisposableEffect(Unit) { onDispose { dlna.stop() } }
+    DisposableEffect(Unit) { onDispose { dlna.stop(); tizen.stop() } }
 
     LaunchedEffect(channel.id) {
         playbackError = null
@@ -250,8 +274,11 @@ fun PlayerScreen(
             .apply { castMimeType(channel.url)?.let { setMimeType(it) } }
             .build()
         player.setMediaItem(item)
+        val rememberedTizen = tizen.current
         val remembered = dlna.current
-        if (remembered != null && !isCasting && DlnaMedia.classify(channel.url) != null) {
+        if (rememberedTizen != null && !isCasting) {
+            sendToTizen(rememberedTizen)
+        } else if (remembered != null && !isCasting && DlnaMedia.classify(channel.url) != null) {
             // Same TV as the previous channel: skip local playback entirely.
             sendToDlna(remembered)
         } else {
@@ -263,7 +290,7 @@ fun PlayerScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         // Only the local output pauses; a TV keeps playing with the phone locked.
         dlna.setForeground(false)
-        if (!isCasting && dlnaDevice == null) player.pause()
+        if (!isCasting && dlnaDevice == null && tizenTarget == null) player.pause()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { dlna.setForeground(true) }
 
@@ -464,6 +491,30 @@ fun PlayerScreen(
                 }
             }
 
+            if (tizenTarget != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = stringResource(
+                                if (tizenState is TizenPlayback.Sending) R.string.dlna_sending_to else R.string.cast_playing_on,
+                                tizenTarget.name
+                            ),
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center
+                        )
+                        TextButton(onClick = { watchOnPhone() }) {
+                            Text(stringResource(R.string.cast_watch_on_phone), color = Color.White)
+                        }
+                    }
+                }
+            }
+
             AnimatedVisibility(
                 visible = isFullscreen && controlsVisible,
                 enter = fadeIn(),
@@ -515,7 +566,7 @@ fun PlayerScreen(
                 }
             }
 
-            (playbackError ?: dlnaFailed?.message)?.let { message ->
+            (playbackError ?: dlnaFailed?.message ?: tizenFailed?.message)?.let { message ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -536,6 +587,8 @@ fun PlayerScreen(
                                 playbackError = null
                                 if (dlnaFailed != null) {
                                     dlna.send(dlnaFailed.device, channel.url, channel.name)
+                                } else if (tizenFailed != null) {
+                                    tizen.send(tizenFailed.target, TizenRequest.of(channel))
                                 } else {
                                     player.prepare()
                                     player.playWhenReady = true
@@ -556,7 +609,7 @@ fun PlayerScreen(
                                 Text(stringResource(R.string.send_to_tv_try_dlna), color = Color.White)
                             }
                         }
-                        if (dlnaFailed != null) {
+                        if (dlnaFailed != null || tizenFailed != null) {
                             TextButton(onClick = { watchOnPhone() }) {
                                 Text(stringResource(R.string.cast_watch_on_phone), color = Color.White)
                             }
@@ -586,6 +639,7 @@ fun PlayerScreen(
     if (sheetOpen) {
         SendToTvSheet(
             dlna = dlna,
+            tizen = tizen,
             channelUrl = channel.url,
             onTv = isOnTv,
             preferDlna = preferDlna,
@@ -595,15 +649,25 @@ fun PlayerScreen(
                     TvProtocol.CAST -> {
                         dlna.forget()
                         dlna.stop()
+                        tizen.forget()
+                        tizen.stop()
                         entry.cast?.let { selectCastRoute(context, it) }
                     }
-                    TvProtocol.DLNA -> entry.dlna?.let { sendToDlna(it) }
+                    TvProtocol.DLNA -> entry.dlna?.let {
+                        tizen.forget()
+                        tizen.stop()
+                        sendToDlna(it)
+                    }
                 }
+            },
+            onSelectTizen = { target ->
+                sheetOpen = false
+                sendToTizen(target)
             },
             onStopSending = {
                 sheetOpen = false
                 if (isCasting) endCastSession(context)
-                if (dlnaDevice != null) watchOnPhone()
+                if (dlnaDevice != null || tizenTarget != null) watchOnPhone()
             },
             onDismiss = { sheetOpen = false }
         )

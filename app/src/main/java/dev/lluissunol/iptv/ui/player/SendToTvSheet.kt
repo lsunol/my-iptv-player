@@ -64,6 +64,8 @@ import dev.lluissunol.iptv.player.TvTargets
 import dev.lluissunol.iptv.player.dlna.DlnaKind
 import dev.lluissunol.iptv.player.dlna.DlnaSearchState
 import dev.lluissunol.iptv.player.dlna.DlnaSession
+import dev.lluissunol.iptv.player.tizen.TizenSession
+import dev.lluissunol.iptv.player.tizen.TizenTarget
 
 /** The single "Send to TV" entry point; opens [SendToTvSheet]. */
 @Composable
@@ -128,10 +130,12 @@ internal fun selectCastRoute(context: Context, candidate: CastCandidate) {
 @Composable
 internal fun SendToTvSheet(
     dlna: DlnaSession,
+    tizen: TizenSession,
     channelUrl: String,
     onTv: Boolean,
     preferDlna: Boolean,
     onSelect: (TvEntry, TvProtocol) -> Unit,
+    onSelectTizen: (TizenTarget) -> Unit,
     onStopSending: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -159,6 +163,9 @@ internal fun SendToTvSheet(
 
     val dlnaDevices = (search as? DlnaSearchState.Done)?.devices.orEmpty()
     val entries = remember(castRoutes, dlnaDevices) { TvTargets.merge(castRoutes, dlnaDevices) }
+    val tizenTargets by tizen.targets.collectAsState()
+    // The TV app is probed for every renderer that may be a Samsung, whatever the format.
+    LaunchedEffect(dlnaDevices) { tizen.detect(dlnaDevices) }
     val searching = search is DlnaSearchState.Searching
     val error = (search as? DlnaSearchState.Done)?.error
     val permissionFailure = permission == PERM_OK && (search as? DlnaSearchState.Done)?.permissionDenied == true
@@ -214,9 +221,12 @@ internal fun SendToTvSheet(
                 items(entries, key = { it.key }) { entry ->
                     TvRow(entry, kind, preferDlna, onSelect)
                 }
+                items(tizenTargets, key = { "tizen:" + it.ip }) { target ->
+                    TizenRow(target, onSelectTizen)
+                }
             }
 
-            if (permission == PERM_OK && !permissionFailure && !searching && entries.isEmpty()) {
+            if (permission == PERM_OK && !permissionFailure && !searching && entries.isEmpty() && tizenTargets.isEmpty()) {
                 Text(
                     text = (error?.asString()) ?: stringResource(R.string.send_to_tv_none),
                     style = MaterialTheme.typography.bodyMedium,
@@ -285,5 +295,26 @@ private fun TvRow(entry: TvEntry, kind: DlnaKind?, preferDlna: Boolean, onSelect
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun TizenRow(target: TizenTarget, onSelect: (TizenTarget) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { onSelect(target) }
+            .padding(vertical = 12.dp)
+    ) {
+        Text(
+            stringResource(R.string.tizen_entry_label, target.name),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            stringResource(R.string.tizen_row_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

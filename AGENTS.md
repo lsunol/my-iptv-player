@@ -106,6 +106,26 @@ In scope:
   `.ts` and `.mp4` it actually plays, and which MIME candidate it accepts
   (`application/vnd.apple.mpegurl` / `application/x-mpegURL`, `video/mp2t` /
   `video/mpeg`, `video/mp4`), is unknown.
+- **TV app target (Samsung/Tizen)** (explicit scope decision 2026-12-08, 1.3.0,
+  extends the DLNA item; **PROVISIONAL, NOT VERIFIED on a real TV**): a third
+  destination in the "Send to TV" sheet, labelled "<TV name> · App IPTV", shown
+  only for a DLNA renderer (manufacturer Samsung or unknown, private IPv4) whose
+  `GET http://<ip>:8001/api/v2/applications/IptvTyzen0.IptvTyzen` answers 200.
+  It plays any format (the TV app uses avplay). Contract:
+  `../iptv-tyzen/docs/CAST-RECEIVER.md` (read-only; payload v1, section 5 flow):
+  if the app is running+visible, `cast.play` over the Multiscreen WebSocket
+  (`ws://:8001`, then `wss://:8002`); otherwise a launch `POST` with the payload
+  as the body, wait for `cast.ack`/`cast.ready`, then a `cast.play` with the
+  same id. OkHttp only (HTTP + WebSocket), no new dependency. The wss
+  certificate is self-signed: a trust-all client exists only for that attempt,
+  is a separate OkHttp client, and is reachable only after the host passed the
+  private-IPv4 check. Same LAN rules as DLNA (Wi-Fi-bound sockets, no redirects).
+  The connection stays open for the session (channel change = new `cast.play`).
+  "Watch on phone" only closes the connection: the contract has no stop event.
+  Logs carry type/route/code only, never the URL. The TV receives the URL (with
+  credentials) and the title over the LAN, in clear over `ws://`. Not verified:
+  the POST body reaching the app, whether the channel prompts for permission,
+  wss acceptance, any real TV.
 - Rotation must not recreate the Activity or reconnect the player.
 - A release-signed APK published on GitHub Releases, plus a debug APK for
   development with `adb install`.

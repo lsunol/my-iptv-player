@@ -165,6 +165,14 @@ cable/port, unlock the phone, or use wireless debugging (`adb pair` +
   devices on private addresses of your own network, and only when the picker is
   open or a channel is being sent. Samsung TVs may ask you to accept the phone
   on the TV the first time.
+- **TV app (Samsung/Tizen, experimental)**: if the Open IPTV app is installed
+  on a Samsung TV on the same Wi-Fi, "Send to TV" also lists it as "TV name ·
+  App IPTV". The phone talks to the TV's local API (HTTP on port 8001 and a
+  WebSocket, falling back to port 8002 with a self-signed certificate that is
+  accepted only for that private address). The TV receives the stream URL, which
+  for Xtream providers contains your credentials, and the channel title over
+  your local network; over `ws://` it travels unencrypted. Not yet verified on a
+  real TV.
 - Local playlists live in `local/` and are never committed.
 - Playlist credentials are redacted from logs and errors.
 - HTTP cleartext is enabled because user-supplied IPTV lists commonly use

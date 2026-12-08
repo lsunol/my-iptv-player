@@ -342,4 +342,17 @@
     <string name="tv_protocol_dlna" translatable="false">DLNA</string>
     <string name="tv_entry_label" translatable="false">%1$s · %2$s</string>
     <string name="tv_both_protocols" translatable="false">Cast · DLNA</string>
+
+    <!-- Send to TV: Open IPTV app on a Samsung TV (provisional) -->
+    <string name="tizen_entry_label" translatable="false">%1$s · App IPTV</string>
+    <string name="tizen_row_subtitle">TV app · plays any format</string>
+    <string name="tizen_error_not_installed">The IPTV app isn’t installed on this TV. Install it on the TV, or send over Cast or DLNA.</string>
+    <string name="tizen_error_no_ack">No answer from the IPTV app on the TV. Open the IPTV app on the TV or check that the TV is on; the first time, the TV may ask you to allow this phone.</string>
+    <string name="tizen_error_bad_request">The IPTV app on the TV rejected the request (%1$s). Update both apps and try again.</string>
+    <string name="tizen_error_bad_url">The IPTV app on the TV can’t use this channel’s address (%1$s). Watch it on the phone.</string>
+    <string name="tizen_error_open">The TV couldn’t open this stream (%1$s). The provider may block the TV or the format isn’t supported. Watch it on the phone.</string>
+    <string name="tizen_error_timeout">The TV took too long to start this stream (%1$s). Try again or watch it on the phone.</string>
+    <string name="tizen_error_playback">The TV stopped playing the stream (%1$s). Try again or watch it on the phone.</string>
+    <string name="tizen_error_network">The TV lost the connection to the stream (%1$s). Check the TV’s network and try again.</string>
+    <string name="tizen_error_generic">The IPTV app on the TV reported an error (%1$s). Try again or watch it on the phone.</string>
 </resources>

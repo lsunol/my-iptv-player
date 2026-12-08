@@ -329,4 +329,16 @@
     <string name="local_network_rationale">Per trovare le TV sulla tua rete Wi-Fi, Android chiede l’accesso alla rete locale. Open IPTV lo usa solo per trovare e controllare le TV.</string>
     <string name="local_network_continue">Continua</string>
     <string name="local_network_open_settings">Apri le impostazioni dell’app</string>
+
+    <!-- Send to TV: Open IPTV app on a Samsung TV (provisional) -->
+    <string name="tizen_row_subtitle">App del televisore · qualsiasi formato</string>
+    <string name="tizen_error_not_installed">L’app IPTV non è installata su questo televisore. Installala sul televisore o invia tramite Cast o DLNA.</string>
+    <string name="tizen_error_no_ack">L’app IPTV del televisore non risponde. Apri l’app IPTV sul televisore o controlla che sia acceso; la prima volta il televisore potrebbe chiederti di autorizzare questo telefono.</string>
+    <string name="tizen_error_bad_request">L’app IPTV del televisore ha rifiutato la richiesta (%1$s). Aggiorna entrambe le app e riprova.</string>
+    <string name="tizen_error_bad_url">L’app IPTV del televisore non può usare l’indirizzo di questo canale (%1$s). Guardalo sul telefono.</string>
+    <string name="tizen_error_open">Il televisore non è riuscito ad aprire questo flusso (%1$s). Forse il fornitore blocca il televisore o il formato non è supportato. Guardalo sul telefono.</string>
+    <string name="tizen_error_timeout">Il televisore ci ha messo troppo ad avviare questo flusso (%1$s). Riprova o guardalo sul telefono.</string>
+    <string name="tizen_error_playback">Il televisore ha interrotto la riproduzione del flusso (%1$s). Riprova o guardalo sul telefono.</string>
+    <string name="tizen_error_network">Il televisore ha perso la connessione al flusso (%1$s). Controlla la rete del televisore e riprova.</string>
+    <string name="tizen_error_generic">L’app IPTV del televisore ha segnalato un errore (%1$s). Riprova o guardalo sul telefono.</string>
 </resources>

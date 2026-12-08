@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Version 1.3.0 (versionCode 9).
+- Send to TV: new destination "<TV name> · App IPTV" for the Open IPTV app on a
+  Samsung (Tizen) TV. It appears next to Cast/DLNA when the app answers on the
+  TV's local API, and plays any format (`.m3u8`, `.ts`, mp4...). The phone
+  launches the app with the channel (or switches channel over a WebSocket if it
+  is already open) and shows the TV's errors (BAD_URL, OPEN_FAILED...) in plain
+  words. Texts in all 7 languages. The TV receives the URL (with credentials)
+  and the title over the LAN. PROVISIONAL: built from the receiver contract,
+  not verified on a real TV. "Watch on phone" only closes the connection (the
+  contract has no stop event).
 - Send to TV (DLNA): every request to the TV now goes out through the same
   Wi-Fi/Ethernet network as the discovery (not the default network, which may be
   a VPN or mobile data); with no Wi-Fi it says so. The network picker prefers

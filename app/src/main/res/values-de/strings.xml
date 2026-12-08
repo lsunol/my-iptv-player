@@ -325,4 +325,16 @@
     <string name="local_network_rationale">Um Fernseher in deinem WLAN zu finden, bittet Android um Zugriff auf das lokale Netzwerk. Open IPTV nutzt ihn nur, um Fernseher zu finden und zu steuern.</string>
     <string name="local_network_continue">Weiter</string>
     <string name="local_network_open_settings">App-Einstellungen öffnen</string>
+
+    <!-- Send to TV: Open IPTV app on a Samsung TV (provisional) -->
+    <string name="tizen_row_subtitle">Fernseher-App · jedes Format</string>
+    <string name="tizen_error_not_installed">Die IPTV-App ist auf diesem Fernseher nicht installiert. Installiere sie auf dem Fernseher oder sende per Cast oder DLNA.</string>
+    <string name="tizen_error_no_ack">Keine Antwort der IPTV-App auf dem Fernseher. Öffne die IPTV-App auf dem Fernseher oder prüfe, ob er eingeschaltet ist; beim ersten Mal fragt der Fernseher eventuell, ob er dieses Handy zulassen soll.</string>
+    <string name="tizen_error_bad_request">Die IPTV-App auf dem Fernseher hat die Anfrage abgelehnt (%1$s). Aktualisiere beide Apps und versuche es erneut.</string>
+    <string name="tizen_error_bad_url">Die IPTV-App auf dem Fernseher kann die Adresse dieses Kanals nicht verwenden (%1$s). Sieh ihn auf dem Handy an.</string>
+    <string name="tizen_error_open">Der Fernseher konnte diesen Stream nicht öffnen (%1$s). Vielleicht blockiert der Anbieter den Fernseher oder das Format wird nicht unterstützt. Sieh ihn auf dem Handy an.</string>
+    <string name="tizen_error_timeout">Der Fernseher hat zu lange für den Start dieses Streams gebraucht (%1$s). Versuche es erneut oder sieh auf dem Handy.</string>
+    <string name="tizen_error_playback">Der Fernseher hat die Wiedergabe des Streams beendet (%1$s). Versuche es erneut oder sieh auf dem Handy.</string>
+    <string name="tizen_error_network">Der Fernseher hat die Verbindung zum Stream verloren (%1$s). Prüfe das Netzwerk des Fernsehers und versuche es erneut.</string>
+    <string name="tizen_error_generic">Die IPTV-App auf dem Fernseher hat einen Fehler gemeldet (%1$s). Versuche es erneut oder sieh auf dem Handy.</string>
 </resources>

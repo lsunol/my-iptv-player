@@ -329,4 +329,16 @@
     <string name="local_network_rationale">Pour trouver des téléviseurs sur votre Wi-Fi, Android demande l’accès au réseau local. Open IPTV ne l’utilise que pour trouver et contrôler des téléviseurs.</string>
     <string name="local_network_continue">Continuer</string>
     <string name="local_network_open_settings">Ouvrir les paramètres de l’app</string>
+
+    <!-- Send to TV: Open IPTV app on a Samsung TV (provisional) -->
+    <string name="tizen_row_subtitle">Appli du téléviseur · tout format</string>
+    <string name="tizen_error_not_installed">L’appli IPTV n’est pas installée sur ce téléviseur. Installez-la sur le téléviseur ou envoyez via Cast ou DLNA.</string>
+    <string name="tizen_error_no_ack">L’appli IPTV du téléviseur ne répond pas. Ouvrez l’appli IPTV sur le téléviseur ou vérifiez qu’il est allumé ; la première fois, le téléviseur peut vous demander d’autoriser ce téléphone.</string>
+    <string name="tizen_error_bad_request">L’appli IPTV du téléviseur a refusé la demande (%1$s). Mettez à jour les deux applis et réessayez.</string>
+    <string name="tizen_error_bad_url">L’appli IPTV du téléviseur ne peut pas utiliser l’adresse de cette chaîne (%1$s). Regardez-la sur le téléphone.</string>
+    <string name="tizen_error_open">Le téléviseur n’a pas pu ouvrir ce flux (%1$s). Le fournisseur bloque peut-être le téléviseur ou le format n’est pas pris en charge. Regardez-la sur le téléphone.</string>
+    <string name="tizen_error_timeout">Le téléviseur a mis trop de temps à démarrer ce flux (%1$s). Réessayez ou regardez-la sur le téléphone.</string>
+    <string name="tizen_error_playback">Le téléviseur a arrêté la lecture du flux (%1$s). Réessayez ou regardez-la sur le téléphone.</string>
+    <string name="tizen_error_network">Le téléviseur a perdu la connexion au flux (%1$s). Vérifiez le réseau du téléviseur et réessayez.</string>
+    <string name="tizen_error_generic">L’appli IPTV du téléviseur a signalé une erreur (%1$s). Réessayez ou regardez-la sur le téléphone.</string>
 </resources>

@@ -11,6 +11,10 @@ import dev.lluissunol.iptv.player.dlna.DlnaClient
 import dev.lluissunol.iptv.player.dlna.DlnaSession
 import dev.lluissunol.iptv.player.dlna.NoUserAgentProbe
 import dev.lluissunol.iptv.player.dlna.SsdpDiscovery
+import dev.lluissunol.iptv.player.tizen.TizenClients
+import dev.lluissunol.iptv.player.tizen.TizenHttpClient
+import dev.lluissunol.iptv.player.tizen.TizenSession
+import dev.lluissunol.iptv.player.tizen.TizenWsConnector
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.io.File
@@ -45,6 +49,12 @@ class OpenTvApplication : Application(), ImageLoaderFactory {
     internal val dlnaSession: DlnaSession by lazy {
         val lan = AndroidLanNetworks(this)
         DlnaSession(DlnaClient(lan), SsdpDiscovery(this, lan), probe = NoUserAgentProbe())
+    }
+
+    /** App-wide session towards the Open IPTV app on a Samsung TV (provisional, unverified). */
+    internal val tizenSession: TizenSession by lazy {
+        val clients = TizenClients(AndroidLanNetworks(this))
+        TizenSession(TizenHttpClient(clients), TizenWsConnector(clients))
     }
 
     val settingsStore: SettingsStore by lazy { SettingsStore(this) }
