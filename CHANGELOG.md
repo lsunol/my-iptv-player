@@ -2,50 +2,12 @@
 
 ## [Unreleased]
 
-- Version 1.3.0 (versionCode 9).
-- Send to TV fixes: switching destination or "Watch on phone" now really sends
-  Stop to the DLNA TV; cancelling a Tizen send no longer leaves a socket open;
-  Cast is listed without the local-network permission; a provider 403 is only
-  reported as a block if the app's own User-Agent gets through; the provider's
-  host is no longer logged; `cast.hello` is sent; the permission is re-checked on
-  return from Settings; unified TV wording (it/pt/fr/de).
-- Send to TV: new destination "<TV name> · App IPTV" for the Open IPTV app on a
-  Samsung (Tizen) TV. It appears next to Cast/DLNA when the app answers on the
-  TV's local API, and plays any format (`.m3u8`, `.ts`, mp4...). The phone
-  launches the app with the channel (or switches channel over a WebSocket if it
-  is already open) and shows the TV's errors (BAD_URL, OPEN_FAILED...) in plain
-  words. Texts in all 7 languages. The TV receives the URL (with credentials)
-  and the title over the LAN. VERIFIED on a Samsung QE55QN95A (2026-12-08)
-  through the WebSocket channel: it connects without a prompt on the TV,
-  `cast.hello` -> `cast.ready`, `cast.play` -> `cast.ack` + `cast.status playing`.
-  The TV's `GET /applications/<id>` always says `running:false`, so it is only used
-  to detect "installed"; the flow is now: connect the channel, `cast.hello`, and
-  `cast.play` if the app answers (host in `clients[]` or `cast.ready`, 2 s);
-  otherwise a launch POST (it answers in ~5-6 s, 15 s timeout, run beside the
-  channel), wait up to 20 s for `cast.ready` and send `cast.play` with the same
-  id. NOT yet tried: the cold launch with the app closed. The connection lives while the player screen is open
-  (changing channel goes back to the list, so each channel opens a new one).
-  "Watch on phone" only closes it (the contract has no stop event) and tells the
-  user to press Back on the TV remote.
-- Send to TV (DLNA): every request to the TV now goes out through the same
-  Wi-Fi/Ethernet network as the discovery (not the default network, which may be
-  a VPN or mobile data); with no Wi-Fi it says so. The network picker prefers
-  the one on the TV's /24, not a VPN, validated. Unexpected errors in discovery
-  and sending are logged (tag `OpenIptvDlna`, never stream URLs) and no longer
-  crash the app.
-- Wording: "televisor" instead of "tele" in Catalan, Spanish and French.
-- Send to TV, Android 17: `ACCESS_LOCAL_NETWORK` is enforced even at targetSdk 36
-  (SSDP failed with `sendto failed: EPERM`). Opening "Send to TV" now explains
-  and asks for the permission, then starts the search (Cast + DLNA); if denied
-  (or "don't ask again") it says so and offers a button to the app settings.
-  EPERM/SecurityException during discovery or sending maps to that message
-  instead of "couldn't reach the TV". Older Android versions are untouched.
-- Send to TV (DLNA): before sending, the phone makes a HEAD/GET without
-  User-Agent to the channel (short timeout, one redirect at most, URL never
-  logged). On a 403 it says the provider blocks the TV and does not send; any
-  other result or network error sends anyway.
-- Version 1.2.2 (versionCode 8).
-- Version 1.2.1 (versionCode 7).
+## [1.3.0] - 2026-12-08
+
+- **Send to TV, Samsung app:** new destination "<TV name> · App IPTV" for the Open IPTV app on a Samsung (Tizen) TV. It appears next to Cast/DLNA when the app answers on the TV's local API and plays any format (`.m3u8`, `.ts`, mp4...) with the TV's native player, so providers that block DLNA clients work. The phone connects a WebSocket channel, and if the app is open it plays the channel straight away (changing channel is instant); if it is closed it launches it (about 9 s). The TV's errors are shown in plain words. Verified on a Samsung QE55QN95A (2026-12-08), including a cold launch, with no prompt on the TV. The TV receives the URL (with credentials) and the title over the LAN.
+- **Android 17:** `ACCESS_LOCAL_NETWORK` is enforced even at targetSdk 36; opening "Send to TV" now explains and asks for it, and if denied offers the app settings. Cast is listed without it.
+- **DLNA:** every request goes out through the Wi-Fi/Ethernet network (not a VPN or mobile data); before sending, a request without User-Agent tells you when the provider blocks the TV (HTTP 403) instead of a generic error; switching destination or "Watch on phone" really sends Stop to the TV; unexpected errors no longer crash the app and are logged (tag `OpenIptvDlna`, never stream URLs or hosts).
+- Wording: "televisor" instead of "tele" in Catalan, Spanish and French; unified TV wording in it/pt/de.
 
 ## [1.2.0] - 2026-12-07
 
