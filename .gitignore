@@ -31,6 +31,12 @@ local.properties
 lint-results*.html
 lint-results*.xml
 
+# --- iOS / Xcode ---
+ios/build/
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
 # --- OS / editors ---
 .DS_Store
 Thumbs.db
@@ -46,3 +52,6 @@ desktop.ini
 
 # --- website demo panel: downloaded video (CC BY, regenerate with scripts/demo-xtream-panel.mjs notes) ---
 scripts/demo-assets/video/
+
+# iOS: MobileVLCKit binary, fetched by ios/scripts/fetch_vlckit.sh
+ios/Vendor/

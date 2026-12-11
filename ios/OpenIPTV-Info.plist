@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	Cleartext HTTP is required: user-supplied IPTV playlists, streams and logos
+	commonly use plain http://. Same tradeoff as the Android app's
+	usesCleartextTraffic="true" (see README). The app never sends secrets of its
+	own; it only fetches the URLs the user configured.
+
+	Only NSAllowsArbitraryLoads: on iOS 10+ adding any of NSAllowsArbitraryLoadsForMedia,
+	NSAllowsArbitraryLoadsInWebContent or NSAllowsLocalNetworking makes iOS IGNORE
+	NSAllowsArbitraryLoads, which blocks the http:// playlist download (URLSession).
+	-->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<!-- Keeps AirPlay video and audio going when the screen locks. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+		<string>ca</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>it</string>
+		<string>pt</string>
+	</array>
+</dict>
+</plist>
