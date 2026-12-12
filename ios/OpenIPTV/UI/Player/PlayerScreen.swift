@@ -331,21 +331,23 @@ private struct NowNextCard: View {
 /// AVKit's built-in full-screen button presents its own modal and fights the
 /// app's fullscreen layout (the picture goes black until touched), so the
 /// button is routed to the app's own fullscreen instead: `onFullscreen`.
+/// The controller is the stock `AVPlayerViewController`: Apple does not
+/// support subclassing it, and it is the one that hands the video to AirPlay.
 struct VideoPlayerView: UIViewControllerRepresentable {
     let player: AVPlayer
     let onFullscreen: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> FullscreenButtonRouter { FullscreenButtonRouter() }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
-        let controller = FullscreenRoutingPlayerViewController()
+        let controller = AVPlayerViewController()
         controller.player = player
         controller.allowsPictureInPicturePlayback = false // PiP is out of scope (AGENTS.md).
         controller.canStartPictureInPictureAutomaticallyFromInline = false
         controller.entersFullScreenWhenPlaybackBegins = false
         controller.videoGravity = .resizeAspect
         controller.view.backgroundColor = .black
-        controller.onFullscreen = { context.coordinator.onFullscreen() }
+        context.coordinator.attach(to: controller)
         return controller
     }
 
@@ -354,39 +356,35 @@ struct VideoPlayerView: UIViewControllerRepresentable {
         context.coordinator.onFullscreen = onFullscreen
     }
 
-    final class Coordinator {
-        var onFullscreen: () -> Void = {}
+    static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: FullscreenButtonRouter) {
+        coordinator.detach()
     }
 }
 
 /// Finds AVKit's full-screen button (its accessibility identifier is stable
-/// across 16-26) and replaces its action with the app's fullscreen.
-final class FullscreenRoutingPlayerViewController: AVPlayerViewController {
+/// across 16-26) inside the player's view and replaces its action with the
+/// app's fullscreen. AVKit builds and rebuilds its controls lazily (and when
+/// they fade back in), so the view is looked at again every 0.4 s.
+final class FullscreenButtonRouter {
     var onFullscreen: () -> Void = {}
+    private weak var controller: AVPlayerViewController?
     private weak var routed: UIControl?
-
     private var poll: Timer?
 
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        route()
-    }
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        // AVKit builds and rebuilds its controls lazily (and when they fade
-        // back in), without a layout pass that is guaranteed to reach us.
+    func attach(to controller: AVPlayerViewController) {
+        self.controller = controller
+        poll?.invalidate()
         poll = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.route() }
     }
 
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
+    func detach() {
         poll?.invalidate()
         poll = nil
     }
 
     private func route() {
-        guard let button = Self.findButton(in: view), button !== routed else { return }
+        guard let view = controller?.viewIfLoaded, view.window != nil,
+              let button = Self.findButton(in: view), button !== routed else { return }
         routed = button
         button.removeTarget(nil, action: nil, for: .allEvents)
         button.addAction(UIAction { [weak self] _ in self?.onFullscreen() }, for: .touchUpInside)

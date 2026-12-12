@@ -29,6 +29,10 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
+	<!-- AirPlay relay: the TV downloads the channel from this device over the
+	local network (AirPlayRelay), so iOS asks for local network access. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Open IPTV sends the channel to your TV over your home Wi-Fi when you use AirPlay.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>

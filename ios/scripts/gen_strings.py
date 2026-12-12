@@ -131,6 +131,15 @@ IOS_EXTRA = {
         "en": "Continue watching", "es": "Seguir viendo", "ca": "Continua mirant", "de": "Weiterschauen",
         "fr": "Reprendre", "it": "Continua a guardare", "pt": "Continuar a ver",
     },
+    "ios_player_err_tv_refused": {
+        "en": "The provider refused the TV (HTTP 403). Your account may already be in use on another device, or the provider may block TV players. Close the channel on other devices and try again, or use Screen Mirroring from Control Center: the phone plays the channel and the TV shows it.",
+        "es": "El proveedor ha rechazado la tele (HTTP 403). Puede que tu cuenta ya esté en uso en otro dispositivo o que el proveedor bloquee los reproductores de las teles. Cierra el canal en los otros dispositivos y vuelve a probar, o usa Duplicar pantalla desde el Centro de control: el móvil reproduce el canal y la tele lo muestra.",
+        "ca": "El proveïdor ha rebutjat la tele (HTTP 403). Potser el teu compte ja s'està fent servir en un altre dispositiu o el proveïdor bloqueja els reproductors de les teles. Tanca el canal als altres dispositius i torna-ho a provar, o fes servir Duplicar pantalla des del Centre de control: el mòbil reprodueix el canal i la tele el mostra.",
+        "de": "Der Anbieter hat den Fernseher abgelehnt (HTTP 403). Dein Konto wird vielleicht schon auf einem anderen Gerät genutzt, oder der Anbieter sperrt TV-Player. Schließe den Sender auf anderen Geräten und versuche es erneut, oder nutze die Bildschirmsynchronisierung im Kontrollzentrum: Das Handy spielt den Sender ab, der Fernseher zeigt ihn.",
+        "fr": "Le fournisseur a refusé la TV (HTTP 403). Votre compte est peut-être déjà utilisé sur un autre appareil, ou le fournisseur bloque les lecteurs des TV. Fermez la chaîne sur les autres appareils et réessayez, ou utilisez la Recopie de l'écran depuis le Centre de contrôle : le téléphone lit la chaîne et la TV l'affiche.",
+        "it": "Il provider ha rifiutato la TV (HTTP 403). Il tuo account potrebbe essere già in uso su un altro dispositivo, oppure il provider blocca i lettori delle TV. Chiudi il canale sugli altri dispositivi e riprova, oppure usa Duplica schermo dal Centro di Controllo: il telefono riproduce il canale e la TV lo mostra.",
+        "pt": "O fornecedor recusou a TV (HTTP 403). A sua conta pode já estar em uso noutro dispositivo, ou o fornecedor bloqueia os leitores das TV. Feche o canal nos outros dispositivos e tente de novo, ou use o Espelhamento do ecrã a partir da Central de controlo: o telemóvel reproduz o canal e a TV mostra-o.",
+    },
 }
 
 

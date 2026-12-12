@@ -1,0 +1,78 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open IPTV"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "OpenIPTV"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Local network prompt: the AirPlay relay serves the channel to the TV.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open IPTV envia el canal a la teva tele per la Wi-Fi de casa quan fas servir AirPlay."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open IPTV sendet den Sender über dein WLAN zu Hause an deinen Fernseher, wenn du AirPlay nutzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open IPTV sends the channel to your TV over your home Wi-Fi when you use AirPlay."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open IPTV envía el canal a tu tele por la Wi-Fi de casa cuando usas AirPlay."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open IPTV envoie la chaîne à votre TV via le Wi-Fi de la maison quand vous utilisez AirPlay."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open IPTV invia il canale alla tua TV tramite il Wi-Fi di casa quando usi AirPlay."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Open IPTV envia o canal para a sua TV pelo Wi-Fi de casa quando usa o AirPlay."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

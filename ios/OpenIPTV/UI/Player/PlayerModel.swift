@@ -53,7 +53,13 @@ final class PlayerModel {
     /// AVPlayer waiting for data (`waitingToPlayAtSpecifiedRate`): it refills
     /// its own buffer, so it gets longer before a reconnect tears it down.
     static let bufferingLimit: TimeInterval = 30
+    /// On AirPlay the TV plays: this device's clock only moves once the TV
+    /// has started, which through the relay takes longer than `stallLimit`.
+    static let tvStallLimit: TimeInterval = 90
     static let reconnectDelays: [UInt64] = [1, 2, 4, 6]
+    /// A TV refused (401/403) while AirPlay sends: panels that allow one
+    /// connection per account still count the phone's for a few seconds.
+    static let tvRefusedDelays: [UInt64] = [3, 6, 10, 15]
     /// A reconnect that then plays this long worked: the budget refills.
     /// Providers that drop the stream on a fixed period (a token expiring
     /// every ~40 s) would otherwise exhaust it while every reconnect works.
@@ -127,6 +133,11 @@ final class PlayerModel {
     /// Serves the current live HLS item's playlists (see `HLSStabilizer`).
     /// The resource loader holds its delegate weakly: this keeps it alive.
     @ObservationIgnored private var stabilizer: HLSStabilizer?
+    /// Serves the channel to the AirPlay TV from this device (see `AirPlayRelay`).
+    @ObservationIgnored private var relay: AirPlayRelay?
+    /// The provider playlist the relay serves, and the URL the TV gets for it:
+    /// a reconnect of the same stream reuses both, so the TV keeps its address.
+    @ObservationIgnored private var relayed: (playlist: URL, served: URL)?
     /// Provider host of the current channel: key for `ProviderQuirks` only,
     /// never logged.
     @ObservationIgnored private var host = ""
@@ -155,7 +166,7 @@ final class PlayerModel {
         })
         observations.append(player.observe(\.isExternalPlaybackActive, options: [.new]) { [weak self] player, _ in
             let active = player.isExternalPlaybackActive
-            Task { @MainActor in self?.isExternal = active }
+            Task { @MainActor in self?.externalPlaybackChanged(active) }
         })
         // Picking an AirPlay TV while VLC plays moves the channel to
         // AVPlayer, which sends the video itself to the TV.
@@ -185,7 +196,7 @@ final class PlayerModel {
             attempts = attempts.filter { $0.engine == .vlc } + attempts.filter { $0.engine == .native }
         }
         // Already on AirPlay: only AVPlayer can send the video to the TV.
-        if PlayerModel.airPlayActive, let native = attempts.firstIndex(where: { $0.engine == .native }), native > 0 {
+        if sendsToTV, let native = attempts.firstIndex(where: { $0.engine == .native }), native > 0 {
             attempts.insert(attempts.remove(at: native), at: 0)
         }
         attemptIndex = 0
@@ -215,6 +226,7 @@ final class PlayerModel {
         reconnectTask = nil
         generation += 1
         teardownEngines()
+        dropRelay()
         reachedPlaying = false
         isBuffering = false
         isReconnecting = false
@@ -374,13 +386,14 @@ final class PlayerModel {
             begin(reconnecting: false)
             return
         }
-        guard reconnects < PlayerModel.reconnectDelays.count else {
+        let delays = refused && sendsToTV ? PlayerModel.tvRefusedDelays : PlayerModel.reconnectDelays
+        guard reconnects < delays.count else {
             errors = [message ?? UiText("player_err_no_connection")]
             fail()
             return
         }
         if !isLive, let position = currentPosition(), position > 1 { resumeAt = position }
-        let delay = PlayerModel.reconnectDelays[reconnects]
+        let delay = delays[reconnects]
         log.info("connection lost (\(message?.key ?? "stall/end", privacy: .public)), reconnect \(self.reconnects + 1) in \(delay)s")
         reconnects += 1
         playingSince = nil
@@ -405,8 +418,14 @@ final class PlayerModel {
         reachedPlaying = false
         isBuffering = false
         isReconnecting = false
-        state = .failed(PlaybackErrors.final(errors))
-        log.info("failed: \(PlaybackErrors.final(self.errors).key, privacy: .public)")
+        var message = PlaybackErrors.final(errors)
+        // The TV's own player downloads the stream on AirPlay. A 403 there is
+        // usually the account's connection limit (another device still holds
+        // it), sometimes a provider that blocks TV players. Screen mirroring
+        // keeps the download on the phone, so the message offers it too.
+        if message.key == "player_err_auth", sendsToTV { message = UiText("ios_player_err_tv_refused") }
+        state = .failed(message)
+        log.info("failed: \(message.key, privacy: .public)")
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
@@ -422,8 +441,42 @@ final class PlayerModel {
 
     // MARK: AirPlay
 
+    private func dropRelay() {
+        relay?.stop()
+        relay = nil
+        relayed = nil
+    }
+
     nonisolated static var airPlayActive: Bool {
         AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .airPlay }
+    }
+
+    /// The video goes to a TV. AVPlayer's own flag is the reliable one: with
+    /// AirPlay video the audio route does not always list an AirPlay output.
+    private var sendsToTV: Bool {
+        #if DEBUG
+        // Test hook: `-forceAirPlayRelay YES` plays through the relay without a TV.
+        if UserDefaults.standard.bool(forKey: "forceAirPlayRelay") { return true }
+        #endif
+        return isExternal || PlayerModel.airPlayActive
+    }
+
+    /// AirPlay took the video of an HLS stream that is not on the relay yet:
+    /// the same stream restarts through `AirPlayRelay`, so the TV downloads it
+    /// from this device (it cannot open the stabilizer's custom scheme, and
+    /// providers may refuse the TV's own requests). Back on the phone nothing
+    /// restarts: the relay keeps working here too, and the next reconnect
+    /// uses the stabilizer again.
+    private func externalPlaybackChanged(_ active: Bool) {
+        isExternal = active
+        guard active, engine == .native, relay == nil, state != .idle,
+              attemptIndex < attempts.count,
+              URL(string: attempts[attemptIndex].url)?.pathExtension.lowercased() == "m3u8" else { return }
+        log.info("airplay: moving the stream to the relay")
+        if !isLive, let position = currentPosition(), position > 1 { resumeAt = position }
+        reconnects = 0
+        playingSince = nil
+        begin(reconnecting: false)
     }
 
     private func routeChanged() {
@@ -497,7 +550,8 @@ final class PlayerModel {
             // AVPlayer still refilling its buffer gets the longer limit; a
             // picture frozen while AVPlayer says it plays keeps the short one.
             let waitingForData = engine == .native && player.timeControlStatus == .waitingToPlayAtSpecifiedRate
-            let limit = waitingForData ? PlayerModel.bufferingLimit : PlayerModel.stallLimit
+            let limit = isExternal ? PlayerModel.tvStallLimit
+                : waitingForData ? PlayerModel.bufferingLimit : PlayerModel.stallLimit
             if now.timeIntervalSince(lastProgress) > limit {
                 log.info("stall after \(Int(limit))s (waiting for data: \(waitingForData, privacy: .public))")
                 connectionLost(nil)
@@ -569,12 +623,36 @@ final class PlayerModel {
     }()
 
     private func startNative(_ url: URL) {
-        // Live HLS goes through the stabilizer (panels that re-token every
-        // segment URI on each reload break AVPlayer every ~40 s). Not while
-        // AirPlay is on: the TV fetches the URL itself.
-        var asset = AVURLAsset(url: url)
         stabilizer = nil
-        if isLive, url.pathExtension.lowercased() == "m3u8", !PlayerModel.airPlayActive {
+        let isHLS = url.pathExtension.lowercased() == "m3u8"
+        // AirPlay: the TV would download the stream itself, and providers may
+        // refuse it (403). The relay serves it from this device instead.
+        if isHLS, sendsToTV {
+            if relay != nil, let relayed, relayed.playlist == url {
+                playNative(AVURLAsset(url: relayed.served))
+                return
+            }
+            dropRelay()
+            let relay = AirPlayRelay(userAgent: PlayerModel.coreMediaUserAgent)
+            self.relay = relay
+            let generation = self.generation
+            Task { @MainActor [weak self] in
+                let served = await relay.start(playlist: url)
+                guard let self, self.generation == generation else { return }
+                if let served {
+                    self.relayed = (url, served)
+                } else {
+                    self.dropRelay()
+                }
+                self.playNative(AVURLAsset(url: served ?? url))
+            }
+            return
+        }
+        dropRelay()
+        // Live HLS on this device goes through the stabilizer (panels that
+        // re-token every segment URI on each reload break AVPlayer every ~40 s).
+        var asset = AVURLAsset(url: url)
+        if isLive, isHLS {
             let stabilizer = HLSStabilizer(userAgent: PlayerModel.coreMediaUserAgent)
             let generation = self.generation
             stabilizer.onStreamTypes = { [weak self] types in
@@ -585,6 +663,10 @@ final class PlayerModel {
                 self.stabilizer = stabilizer
             }
         }
+        playNative(asset)
+    }
+
+    private func playNative(_ asset: AVURLAsset) {
         let item = AVPlayerItem(asset: asset)
         // Keep the distance to the live edge after a stall instead of jumping
         // to the edge: no skipped content, and the buffer absorbs hiccups.
@@ -643,6 +725,7 @@ final class PlayerModel {
     // MARK: VLC
 
     private func startVLC(_ url: URL) {
+        dropRelay()
         let vlc = self.vlc ?? makeVLC()
         let media = VLCMedia(url: url)
         // A larger network cache rides out provider hiccups (live gets more:
