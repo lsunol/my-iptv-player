@@ -119,6 +119,21 @@ If `adb devices` is empty, the phone is not visible to Windows yet: try another
 cable/port, unlock the phone, or use wireless debugging (`adb pair` +
 `adb connect`).
 
+### iOS (build from source)
+
+The iPhone app (SwiftUI, in `ios/`) is distributed as source for now: there is
+no App Store or TestFlight build. You need Xcode, an iPhone or simulator running
+iOS 17+, and your own Apple development team for a physical device.
+
+```bash
+sh ios/scripts/fetch_vlckit.sh      # once: downloads VideoLAN's MobileVLCKit
+open ios/OpenIPTV.xcodeproj         # pick a signing team, then Run
+```
+
+It has the same lists, tabs, search, favorites and Xtream catalogue as the
+Android app, plus Now/Next on live channels for Xtream lists. Cast and DLNA are
+Android only. Not yet verified on a physical iPhone with a real provider.
+
 ## Repository layout
 
 ```text

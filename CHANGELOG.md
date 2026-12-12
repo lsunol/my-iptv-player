@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [iOS 1.0.0] - 2026-12-12 (tag `ios-v1.0.0`)
+
+First iOS release, built from source (see README, "iOS"). Separate numbering from
+Android.
+
+- **iPhone app (SwiftUI):** multiple named lists (M3U URL or Xtream), Live / Movies / Series / All tabs, accent-insensitive search, favorites, per-list cache, provider logos with initial fallback, and the Xtream catalogue (poster grid, series drill-down, sort/filters, movie detail). Texts in the 7 languages of the Android app.
+- **Channel groups as folders:** a channel tab opens on the provider's groups in their own order, with "All channels" on top.
+- **Playback:** native AVPlayer with automatic fallback to VLC for streams AVKit cannot play, stabilised HLS reconnects, mute, AirPlay, and a fullscreen that goes landscape and back.
+- **Now/Next on live channels:** one scrolling line with the programme on air and the next, from the provider's Xtream `get_short_epg` (Xtream lists and pasted `get.php?username=&password=` URLs; no guide for plain M3U).
+- **Fullscreen fixes:** AVKit's own full-screen button now uses the app's fullscreen (it used to black out the stream); fullscreen shows no permanent buttons.
+- Not verified: a physical iPhone with a real provider, Cast/DLNA (not in the iOS app).
+
 ## [1.4.0] - 2026-12-08
 
 - **Send to TV, easy to undo:** the list screens (Live, Movies, Series, All) now have an always-visible TV button in the top bar. Without a TV it opens "Send to TV" so you can pick one before opening a channel (nothing is sent yet; the next channel you open plays there). With a TV selected the icon is filled and tinted, announces "Sending to <TV>" to TalkBack, and opens the sheet with "Watch on phone" and the list to change TV. A discreet one-line strip under the bar ("Sending to <TV> · Watch on phone") does the same in one tap; its X only hides the strip (it does not stop sending) and it comes back when a TV is selected again. One shared action stops Cast, DLNA or the Samsung app session and forgets the TV, and the player's "Watch on phone" uses it too. The state lives in the Application, so rotation and language changes keep it.
