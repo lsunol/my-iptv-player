@@ -57,6 +57,9 @@ struct Playlist {
     let folders: [GroupCount]
     let foldersByType: [SourceType: [GroupCount]]
     let ungroupedByType: [SourceType: Int]
+    /// The guide named by the M3U header (`url-tvg`), when there is one.
+    /// In memory only: it is read again from the cached file on startup.
+    var epgUrl: String? = nil
 
     func count(_ type: SourceType) -> Int { counts[type] ?? 0 }
 

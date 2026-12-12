@@ -46,8 +46,13 @@ item only). Live channel rows show the programme on air and the next one as a
 single scrolling line. Source: the provider's own Xtream `get_short_epg`
 (Xtream lists, or a pasted `get.php?username=&password=` URL), fetched lazily
 per visible row, at most 4 at a time, kept in memory for the active list only.
-Plain M3U lists (`url-tvg` XMLTV), an EPG grid and the player screen are not
-covered. A failed guide request is silent: the guide is decoration, never an error.
+Plain M3U lists whose header names a guide (`#EXTM3U url-tvg="..."`) use that
+XMLTV, streamed from a temp file (never the heap), matched by exact `tvg-id`,
+refreshed at most every 6 h or on Actualizar; compressed `.xml.gz` guides are
+not supported yet. Xtream lists keep `get_short_epg`. The same Now/Next line
+shows in the channel list, in Favorites and in the player (a card under the
+title). An EPG grid is not covered. A failed guide request is silent: the guide
+is decoration, never an error.
 
 In scope:
 

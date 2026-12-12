@@ -321,6 +321,7 @@ final class AppModel {
         loadTask?.cancel()
         let generation = loadGeneration
         refreshError = nil
+        guide.invalidateXmltv()
         loadTask = Task { [weak self] in
             await self?.download(config, initial: self?.playlist == nil, generation: generation)
         }
@@ -364,6 +365,7 @@ final class AppModel {
         self.catalogWarning = warning
         if let index { applyStoredControls(index, listId: config.id) }
         resolveLastChannel(in: playlist, listId: config.id)
+        guide.adoptXmltv(playlist.epgUrl, channels: playlist.channels)
         if initial {
             if playlist.count(.live) == 0, !playlist.channels.isEmpty {
                 tab = .all

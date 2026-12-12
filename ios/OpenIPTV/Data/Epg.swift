@@ -143,10 +143,14 @@ enum ShortEpgParser {
 
 // MARK: - Guide
 
-/// Now/Next for the live channels on screen, fetched lazily per channel from
-/// the provider's `get_short_epg` and kept in memory for the active list only.
-/// Rows ask for their channel when they appear; a short settle delay skips
-/// rows that only flash by during a fling, and a few requests run at a time.
+/// Now/Next for the live channels on screen. Two sources:
+/// - Xtream accounts: the provider's `get_short_epg`, fetched lazily per
+///   visible row (at most 4 at a time), kept in memory.
+/// - Plain M3U lists whose header names an XMLTV guide (`url-tvg`): the whole
+///   guide is streamed once per list and per 6 hours, keeping only the
+///   programmes of the channels on screen (matched by exact `tvg-id`).
+/// Both are in memory for the active list only. A failed request is silent:
+/// the guide is decoration, never an error the user has to handle.
 @MainActor
 @Observable
 final class EpgGuide {
@@ -158,17 +162,26 @@ final class EpgGuide {
     /// Advances every 30 s so rows move to the next programme on their own.
     private(set) var clock = Date()
     private var entries: [Int64: Entry] = [:]
+    /// XMLTV programmes by `XmltvParser.key(tvgId)`.
+    private(set) var xmltv: [String: [EpgProgramme]] = [:]
 
     @ObservationIgnored private var account: PlaylistConfig?
+    @ObservationIgnored private var listId: String?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var inFlight: Set<Int64> = []
     @ObservationIgnored private var running = 0
+    @ObservationIgnored private var xmltvUrl: String?
+    @ObservationIgnored private var xmltvFetchedAt: Date?
+    @ObservationIgnored private var xmltvTask: Task<Void, Never>?
     @ObservationIgnored private let client: XtreamClient
 
     private static let maxConcurrent = 4
     private static let settleDelay: Duration = .milliseconds(350)
     /// A channel without a current programme is asked again after this.
     private static let retryAfter: TimeInterval = 10 * 60
+    /// How long a downloaded XMLTV guide is trusted before it is fetched again.
+    private static let xmltvMaxAge: TimeInterval = 6 * 3600
+    private static let xmltvMaxBytes: Int64 = 96 * 1024 * 1024
 
     init(client: XtreamClient) {
         self.client = client
@@ -181,27 +194,84 @@ final class EpgGuide {
         }
     }
 
-    var isEnabled: Bool { account != nil }
+    /// Whether [channel] can show a guide line at all (live, and a source for it).
+    func supports(_ channel: Channel) -> Bool {
+        guard channel.sourceType == .live else { return false }
+        if account != nil { return xtreamStreamId(channel.url) != nil }
+        return xmltvUrl != nil && channel.tvgId != nil
+    }
 
     /// Switches the guide to [config]'s account (or off) and forgets the old one.
     func configure(_ config: PlaylistConfig?) {
         let next = config.flatMap(epgAccount)
-        if next == account { return }
+        if config?.id == listId, next == account { return }
+        listId = config?.id
         account = next
         generation += 1
         entries = [:]
         inFlight = []
+        clearXmltv()
     }
 
-    func nowNext(_ streamId: Int64) -> NowNext? {
-        guard let entry = entries[streamId] else { return nil }
-        let value = NowNext(entry.programmes, at: clock)
+    /// Adopts the guide named by a plain M3U header. Xtream accounts keep their
+    /// own guide, so the header is ignored for them.
+    func adoptXmltv(_ urlString: String?, channels: [Channel]) {
+        guard account == nil, let urlString, let url = URL(string: urlString), url.host != nil else {
+            clearXmltv()
+            return
+        }
+        if urlString == xmltvUrl, let at = xmltvFetchedAt, Date().timeIntervalSince(at) < Self.xmltvMaxAge { return }
+        xmltvTask?.cancel()
+        xmltvUrl = urlString
+        let wanted = Set(channels.compactMap { $0.sourceType == .live ? $0.tvgId.map(XmltvParser.key) : nil })
+        xmltvTask = Task { [weak self] in
+            do {
+                let parsed = try await Self.fetchXmltv(urlString, wanted: wanted)
+                guard !Task.isCancelled, let self, self.xmltvUrl == urlString else { return }
+                self.xmltv = parsed
+                self.xmltvFetchedAt = Date()
+            } catch {
+                // Keep what there is (its programmes simply run out) and retry on the next load.
+            }
+        }
+    }
+
+    /// The next manual refresh fetches the guide again, not from the 6 h cache.
+    func invalidateXmltv() {
+        xmltvFetchedAt = nil
+    }
+
+    private func clearXmltv() {
+        xmltvTask?.cancel()
+        xmltvTask = nil
+        xmltvUrl = nil
+        xmltvFetchedAt = nil
+        xmltv = [:]
+    }
+
+    /// Now/Next of [channel] right now, or nil when there is nothing to show.
+    func nowNext(for channel: Channel) -> NowNext? {
+        guard supports(channel) else { return nil }
+        let programmes: [EpgProgramme]
+        if account != nil {
+            guard let streamId = xtreamStreamId(channel.url), let entry = entries[streamId] else { return nil }
+            programmes = entry.programmes
+        } else {
+            programmes = xmltv[XmltvParser.key(channel.tvgId ?? "")] ?? []
+        }
+        let value = NowNext(programmes, at: clock)
         return value.isEmpty ? nil : value
     }
 
-    /// Fetches [streamId]'s guide unless it is fresh or already on its way.
+    /// Fetches the Xtream guide of [channel] unless it is fresh or already on its way.
     /// Call from the row's `task`: a row that leaves the screen cancels it.
-    func load(_ streamId: Int64) async {
+    /// XMLTV needs no per-row work.
+    func load(for channel: Channel) async {
+        guard account != nil, let streamId = xtreamStreamId(channel.url) else { return }
+        await loadStream(streamId)
+    }
+
+    private func loadStream(_ streamId: Int64) async {
         guard let account, needsFetch(streamId), !inFlight.contains(streamId) else { return }
         inFlight.insert(streamId)
         let generation = self.generation
@@ -222,8 +292,6 @@ final class EpgGuide {
         do {
             programmes = ShortEpgParser.parse(try await client.fetchShortEpg(account, streamId: streamId))
         } catch {
-            // A failed request is remembered as "no guide" and retried later;
-            // the guide is decoration, never an error the user has to handle.
             programmes = []
         }
         guard generation == self.generation else { return }
@@ -235,5 +303,24 @@ final class EpgGuide {
         let now = Date()
         if NowNext(entry.programmes, at: now).now != nil { return false }
         return now.timeIntervalSince(entry.fetchedAt) > Self.retryAfter
+    }
+
+    /// Downloads the guide to a temp file (never into the heap) and streams it.
+    private nonisolated static func fetchXmltv(_ urlString: String, wanted: Set<String>) async throws -> [String: [EpgProgramme]] {
+        guard let url = URL(string: urlString) else { throw PlaylistError.invalidUrl }
+        var request = URLRequest(url: url)
+        request.setValue(PlaylistRepository.userAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue("application/xml, text/xml, */*", forHTTPHeaderField: "Accept")
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 30
+        configuration.timeoutIntervalForResource = 300
+
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("guide-\(UUID().uuidString).xml")
+        defer { try? FileManager.default.removeItem(at: temp) }
+        let download = FileDownload(destination: temp, maxBytes: xmltvMaxBytes) { _, _ in }
+        _ = try await download.run(request, configuration: configuration)
+        return try await Task.detached(priority: .utility) {
+            try XmltvParser.parse(file: temp, wanted: wanted)
+        }.value
     }
 }

@@ -127,6 +127,7 @@ enum PlaylistParser {
         private(set) var lineNumber = 0
         private var channels: [Channel] = []
         private var warnings: [UiText] = []
+        private var epgUrl: String?
         private var groupCounts: [String: Int] = [:]
         private var groupCountsByType: [SourceType: [String: Int]] = [:]
         /// Groups in first-appearance order: providers list them by country
@@ -152,7 +153,14 @@ enum PlaylistParser {
             defer { if lineNumber % 1000 == 0 { onProgress(channels.count) } }
             if line.isEmpty { return }
 
-            if line.hasPrefix("#EXTM3U") { return }
+            if line.hasPrefix("#EXTM3U") {
+                let attrs = PlaylistParser.parseAttributes(String(line.dropFirst(7)))
+                // Some providers list several guides separated by commas: the first one.
+                epgUrl = (attrs["url-tvg"] ?? attrs["x-tvg-url"])?
+                    .split(separator: ",").first.map { $0.trimmed }
+                    .flatMap { $0.lowercased().hasPrefix("http") ? $0 : nil }
+                return
+            }
             if line.hasPrefix("#EXTINF:") {
                 let (head, displayName) = PlaylistParser.splitExtInf(String(line.dropFirst(8)))
                 let attrs = PlaylistParser.parseAttributes(head)
@@ -246,7 +254,8 @@ enum PlaylistParser {
                 foldersByType: groupOrderByType.reduce(into: [:]) { result, item in
                     result[item.key] = ordered(item.value, groupCountsByType[item.key] ?? [:])
                 },
-                ungroupedByType: ungroupedByType
+                ungroupedByType: ungroupedByType,
+                epgUrl: epgUrl
             )
         }
     }

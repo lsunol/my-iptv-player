@@ -106,15 +106,9 @@ struct PlayerScreen: View {
             OrientationLock.set(.allButUpsideDown)
         }
         .onChange(of: model.muted) { _, muted in playback.setMuted(muted) }
-        .task(id: guideStreamId.map { "\($0)@\(model.guide.clock.timeIntervalSince1970)" }) {
-            if let guideStreamId { await model.guide.load(guideStreamId) }
+        .task(id: "\(channel.id)@\(model.guide.clock.timeIntervalSince1970)") {
+            await model.guide.load(for: channel)
         }
-    }
-
-    /// The Xtream stream id of a live channel when the list has a guide.
-    private var guideStreamId: Int64? {
-        guard channel.sourceType == .live, model.guide.isEnabled else { return nil }
-        return xtreamStreamId(channel.url)
     }
 
     // MARK: Video
@@ -242,7 +236,7 @@ struct PlayerScreen: View {
                     }
                     .accessibilityLabel(favorite ? L("remove_favorite") : L("add_favorite"))
                 }
-                if let streamId = guideStreamId, let nowNext = model.guide.nowNext(streamId) {
+                if let nowNext = model.guide.nowNext(for: channel) {
                     NowNextCard(nowNext: nowNext, clock: model.guide.clock)
                 }
                 if playback.isCompatibilityMode {
