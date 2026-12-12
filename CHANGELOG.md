@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **iOS:** the launch screen is no longer white: it uses the app's dark background, followed by an animated welcome (the mark springs in with signal rings, then the name). Reduce Motion gets a still, shorter version.
+
 - **iOS:** Now/Next card (with progress bar) under the title in the player; the guide line also shows in Favorites. "Continue watching" shortcut to the last live channel opened, per list, above the channel list (Live and All tabs, hidden while searching).
 
 ## [iOS 1.0.0] - 2026-12-12 (tag `ios-v1.0.0`)

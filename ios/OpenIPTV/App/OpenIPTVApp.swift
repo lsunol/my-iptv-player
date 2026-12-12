@@ -24,6 +24,8 @@ struct OpenIPTVApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    /// The animated splash covers the first moments of a cold start.
+    @State private var showSplash = true
 
     var body: some View {
         @Bindable var model = model
@@ -44,6 +46,16 @@ struct RootView: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
+        .overlay {
+            if showSplash {
+                SplashView()
+                    .transition(.opacity)
+                    .task {
+                        try? await Task.sleep(for: .seconds(UIAccessibility.isReduceMotionEnabled ? 0.6 : 1.9))
+                        withAnimation(.easeInOut(duration: 0.45)) { showSplash = false }
+                    }
+            }
+        }
         #if DEBUG
         // Simulator smoke test: `-autoplayIndex N` opens the Nth visible channel
         // once the list has loaded (no UI automation needed). Debug builds only.
