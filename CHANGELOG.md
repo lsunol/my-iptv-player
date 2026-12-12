@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [iOS 1.1.0] - 2026-12-12 (tag `ios-v1.1.0`)
+
+- **iOS AirPlay to any TV:** while AirPlay sends the video to a TV, the channel goes through a small relay on the iPhone/iPad (`AirPlayRelay`): the TV downloads the playlists and segments from the device over the home Wi-Fi, and the device downloads them from the provider exactly as when it plays the channel itself. Providers that refuse the TV's own player (HTTP 403, as with a Xiaomi TV's AirPlay 2 receiver) now work. Each segment is downloaded once and shared by the TV and the device's own player, always with the newest token. The TV never sees the provider URL or its credentials. Verified on a Xiaomi TV with an Xtream live channel. iOS asks for local network access the first time.
+- **iOS player:** AVKit's player is no longer subclassed (unsupported by Apple); the full-screen button is routed without it. While a TV plays, the stall watchdog waits 90 s, and a refused TV gets longer retries and a message that suggests closing the channel on other devices or Screen Mirroring.
 - **iOS tests:** UI tests (`OpenIPTVUITests`) for fullscreen: rotation to landscape, AVKit's button returning to portrait, and no app buttons drawn over the native player. They run a public demo list (network needed).
 
 - **iOS:** Now/Next also for plain M3U lists whose header names an XMLTV guide (`url-tvg`), matched by `tvg-id` and refreshed every 6 hours. Xtream lists keep their own guide.

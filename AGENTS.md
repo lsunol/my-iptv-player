@@ -54,6 +54,18 @@ shows in the channel list, in Favorites and in the player (a card under the
 title). An EPG grid is not covered. A failed guide request is silent: the guide
 is decoration, never an error.
 
+Explicit scope decision on record: **AirPlay relay (iOS)** (owner request
+2026-12-12, after a provider refused a Xiaomi TV's AirPlay player with HTTP 403):
+while AirPlay sends video to a TV, HLS goes through `AirPlayRelay`, a small HTTP
+server on the device's Wi-Fi interface. The TV downloads playlists and segments
+from the device; the device downloads them from the provider with AVPlayer's
+own agent. Not an open proxy: only URLs taken from the channel's playlists,
+behind opaque ids and a random per-session secret; the TV never sees provider
+URLs or credentials. One upstream download per segment, shared by the TV and
+the local player, with the newest token. Lives as long as the player item.
+Requires the local network permission. This is iOS only; the Android "no proxy"
+rule for DLNA is unchanged.
+
 In scope:
 
 - One or more named list configurations, persisted locally, with a list picker
