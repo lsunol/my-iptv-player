@@ -40,6 +40,7 @@
 		0A1B2C3D0000000000000005 /* OpenIPTVTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OpenIPTVTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1B2C3D0000000000000008 /* OpenIPTV-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "OpenIPTV-Info.plist"; sourceTree = "<group>"; };
 		0A1B2C3D0000000000000060 /* MobileVLCKit.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = MobileVLCKit.xcframework; path = Vendor/MobileVLCKit.xcframework; sourceTree = "<group>"; };
+		681BEDCE30CDB7FE00C4E4F7 /* OpenIPTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OpenIPTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -51,6 +52,11 @@
 		0A1B2C3D0000000000000007 /* OpenIPTVTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = OpenIPTVTests;
+			sourceTree = "<group>";
+		};
+		681BEDCF30CDB7FE00C4E4F7 /* OpenIPTVUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OpenIPTVUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -71,6 +77,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		681BEDCB30CDB7FE00C4E4F7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -80,6 +93,7 @@
 				0A1B2C3D0000000000000008 /* OpenIPTV-Info.plist */,
 				0A1B2C3D0000000000000006 /* OpenIPTV */,
 				0A1B2C3D0000000000000007 /* OpenIPTVTests */,
+				681BEDCF30CDB7FE00C4E4F7 /* OpenIPTVUITests */,
 				0A1B2C3D0000000000000064 /* Frameworks */,
 				0A1B2C3D0000000000000003 /* Products */,
 			);
@@ -90,6 +104,7 @@
 			children = (
 				0A1B2C3D0000000000000004 /* OpenIPTV.app */,
 				0A1B2C3D0000000000000005 /* OpenIPTVTests.xctest */,
+				681BEDCE30CDB7FE00C4E4F7 /* OpenIPTVUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -147,6 +162,28 @@
 			productReference = 0A1B2C3D0000000000000005 /* OpenIPTVTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		681BEDCD30CDB7FE00C4E4F7 /* OpenIPTVUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 681BEDD230CDB7FE00C4E4F7 /* Build configuration list for PBXNativeTarget "OpenIPTVUITests" */;
+			buildPhases = (
+				681BEDCA30CDB7FE00C4E4F7 /* Sources */,
+				681BEDCB30CDB7FE00C4E4F7 /* Frameworks */,
+				681BEDCC30CDB7FE00C4E4F7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				681BEDCF30CDB7FE00C4E4F7 /* OpenIPTVUITests */,
+			);
+			name = OpenIPTVUITests;
+			packageProductDependencies = (
+			);
+			productName = OpenIPTVUITests;
+			productReference = 681BEDCE30CDB7FE00C4E4F7 /* OpenIPTVUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -154,7 +191,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2700;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					0A1B2C3D0000000000000010 = {
@@ -163,6 +200,9 @@
 					0A1B2C3D0000000000000020 = {
 						CreatedOnToolsVersion = 27.0;
 						TestTargetID = 0A1B2C3D0000000000000010;
+					};
+					681BEDCD30CDB7FE00C4E4F7 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -188,6 +228,7 @@
 			targets = (
 				0A1B2C3D0000000000000010 /* OpenIPTV */,
 				0A1B2C3D0000000000000020 /* OpenIPTVTests */,
+				681BEDCD30CDB7FE00C4E4F7 /* OpenIPTVUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -207,6 +248,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		681BEDCC30CDB7FE00C4E4F7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -218,6 +266,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0A1B2C3D0000000000000021 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		681BEDCA30CDB7FE00C4E4F7 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -444,6 +499,62 @@
 			};
 			name = Release;
 		};
+		681BEDD330CDB7FE00C4E4F7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.lluissunol.iptv.uitests;
+				TEST_TARGET_NAME = OpenIPTV;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		681BEDD430CDB7FE00C4E4F7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.lluissunol.iptv.uitests;
+				TEST_TARGET_NAME = OpenIPTV;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -470,6 +581,15 @@
 			buildConfigurations = (
 				0A1B2C3D0000000000000051 /* Debug */,
 				0A1B2C3D0000000000000052 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		681BEDD230CDB7FE00C4E4F7 /* Build configuration list for PBXNativeTarget "OpenIPTVUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				681BEDD330CDB7FE00C4E4F7 /* Debug */,
+				681BEDD430CDB7FE00C4E4F7 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

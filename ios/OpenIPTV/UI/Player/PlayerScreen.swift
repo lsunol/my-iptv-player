@@ -80,6 +80,7 @@ struct PlayerScreen: View {
                 muteButton
                 Button { enterFullscreen() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                     .accessibilityLabel(L("fullscreen"))
+                    .accessibilityIdentifier("player.fullscreen")
             }
         }
         .onAppear {
@@ -192,6 +193,7 @@ struct PlayerScreen: View {
                     .overlay(Circle().stroke(.white.opacity(0.3), lineWidth: 1))
             }
             .accessibilityLabel(L("exit_fullscreen"))
+            .accessibilityIdentifier("player.exitFullscreen")
             muteButton
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.white)

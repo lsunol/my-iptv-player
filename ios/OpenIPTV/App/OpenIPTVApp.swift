@@ -7,6 +7,9 @@ struct OpenIPTVApp: App {
     @State private var model = AppModel()
 
     init() {
+        #if DEBUG
+        UITestSeed.applyIfRequested()
+        #endif
         // Video playback: plays with the silent switch on and keeps AirPlay
         // going when the screen locks.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
@@ -108,3 +111,17 @@ struct WelcomeView: View {
         }
     }
 }
+
+#if DEBUG
+/// UI tests start the app with `-uiTestList <url>`: that list becomes the only
+/// one, so a test never depends on what the simulator stored before. Debug only.
+enum UITestSeed {
+    static func applyIfRequested() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let flag = args.firstIndex(of: "-uiTestList"), flag + 1 < args.count else { return }
+        let settings = SettingsStore()
+        settings.saveLists([PlaylistConfig(id: "uitest", name: "UI test", kind: .url, url: args[flag + 1])])
+        settings.activeListId = "uitest"
+    }
+}
+#endif

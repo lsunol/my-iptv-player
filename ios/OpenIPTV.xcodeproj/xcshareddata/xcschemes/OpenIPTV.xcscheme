@@ -38,6 +38,16 @@
                ReferencedContainer = "container:OpenIPTV.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "681BEDCD30CDB7FE00C4E4F7"
+               BuildableName = "OpenIPTVUITests.xctest"
+               BlueprintName = "OpenIPTVUITests"
+               ReferencedContainer = "container:OpenIPTV.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

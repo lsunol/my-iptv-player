@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **iOS tests:** UI tests (`OpenIPTVUITests`) for fullscreen: rotation to landscape, AVKit's button returning to portrait, and no app buttons drawn over the native player. They run a public demo list (network needed).
+
 - **iOS:** Now/Next also for plain M3U lists whose header names an XMLTV guide (`url-tvg`), matched by `tvg-id` and refreshed every 6 hours. Xtream lists keep their own guide.
 
 - **iOS:** the launch screen is no longer white: it uses the app's dark background, followed by an animated welcome (the mark springs in with signal rings, then the name). Reduce Motion gets a still, shorter version.
