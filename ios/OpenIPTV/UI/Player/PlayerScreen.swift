@@ -32,6 +32,9 @@ struct PlayerScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var playback = PlayerModel()
     @State private var fullscreen = false
+    /// Fullscreen buttons (exit, mute): hidden until a tap, then they fade.
+    @State private var controlsVisible = false
+    @State private var hideTask: Task<Void, Never>?
 
     /// On an iPhone, turning it sideways is fullscreen too.
     private var isFullscreen: Bool {
@@ -52,8 +55,15 @@ struct PlayerScreen: View {
         }
         .ignoresSafeArea(edges: isFullscreen ? .all : [])
         .overlay(alignment: .topLeading) {
-            if isFullscreen { fullscreenControls }
+            // AVKit's own controls already carry exit and mute (the full-screen
+            // button is routed to ours); only the VLC engine needs the app's.
+            if isFullscreen, playback.engine == .vlc, controlsVisible || UIAccessibility.isVoiceOverRunning {
+                fullscreenControls.transition(.opacity)
+            }
         }
+        .animation(.easeInOut(duration: 0.2), value: controlsVisible)
+        // A tap anywhere on the picture brings the buttons back for a moment.
+        .simultaneousGesture(TapGesture().onEnded { if isFullscreen { showControls() } })
         .background(Color.black.ignoresSafeArea())
         .navigationTitle(displayName(channel.name))
         .navigationBarTitleDisplayMode(.inline)
@@ -85,6 +95,7 @@ struct PlayerScreen: View {
             #endif
         }
         .onDisappear {
+            hideTask?.cancel()
             playback.stop()
             OrientationLock.set(.allButUpsideDown)
         }
@@ -98,7 +109,7 @@ struct PlayerScreen: View {
             Color.black
             switch playback.engine {
             case .native:
-                VideoPlayerView(player: playback.player)
+                VideoPlayerView(player: playback.player, onFullscreen: { isFullscreen ? exitFullscreen() : enterFullscreen() })
             case .vlc:
                 VLCVideoView(view: playback.vlcView)
                 if playback.state == .playing {
@@ -239,34 +250,101 @@ struct PlayerScreen: View {
 
     // MARK: Fullscreen
 
+    private func showControls() {
+        controlsVisible = true
+        hideTask?.cancel()
+        hideTask = Task {
+            try? await Task.sleep(nanoseconds: 3_500_000_000)
+            guard !Task.isCancelled else { return }
+            controlsVisible = false
+        }
+    }
+
     private func enterFullscreen() {
+        hideTask?.cancel()
+        controlsVisible = false
         fullscreen = true
         OrientationLock.set(.landscape, rotateTo: .landscapeRight)
     }
 
     private func exitFullscreen() {
+        hideTask?.cancel()
+        controlsVisible = false
         fullscreen = false
         OrientationLock.set(.portrait, rotateTo: .portrait)
     }
 }
 
 /// AVKit's own controls: play/pause, scrubbing for VOD, AirPlay, volume.
+///
+/// AVKit's built-in full-screen button presents its own modal and fights the
+/// app's fullscreen layout (the picture goes black until touched), so the
+/// button is routed to the app's own fullscreen instead: `onFullscreen`.
 struct VideoPlayerView: UIViewControllerRepresentable {
     let player: AVPlayer
+    let onFullscreen: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
-        let controller = AVPlayerViewController()
+        let controller = FullscreenRoutingPlayerViewController()
         controller.player = player
         controller.allowsPictureInPicturePlayback = false // PiP is out of scope (AGENTS.md).
         controller.canStartPictureInPictureAutomaticallyFromInline = false
         controller.entersFullScreenWhenPlaybackBegins = false
         controller.videoGravity = .resizeAspect
         controller.view.backgroundColor = .black
+        controller.onFullscreen = { context.coordinator.onFullscreen() }
         return controller
     }
 
     func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {
         if controller.player !== player { controller.player = player }
+        context.coordinator.onFullscreen = onFullscreen
+    }
+
+    final class Coordinator {
+        var onFullscreen: () -> Void = {}
+    }
+}
+
+/// Finds AVKit's full-screen button (its accessibility identifier is stable
+/// across 16-26) and replaces its action with the app's fullscreen.
+final class FullscreenRoutingPlayerViewController: AVPlayerViewController {
+    var onFullscreen: () -> Void = {}
+    private weak var routed: UIControl?
+
+    private var poll: Timer?
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        route()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // AVKit builds and rebuilds its controls lazily (and when they fade
+        // back in), without a layout pass that is guaranteed to reach us.
+        poll = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.route() }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        poll?.invalidate()
+        poll = nil
+    }
+
+    private func route() {
+        guard let button = Self.findButton(in: view), button !== routed else { return }
+        routed = button
+        button.removeTarget(nil, action: nil, for: .allEvents)
+        button.addAction(UIAction { [weak self] _ in self?.onFullscreen() }, for: .touchUpInside)
+    }
+
+    private static func findButton(in view: UIView) -> UIControl? {
+        if let control = view as? UIControl, control.accessibilityIdentifier == "Fullscreen Button" { return control }
+        for sub in view.subviews { if let found = findButton(in: sub) { return found } }
+        return nil
     }
 }
 
