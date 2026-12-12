@@ -106,11 +106,40 @@ struct PlaylistScreen: View {
 
             statusLine
             if model.playlist != nil { ControlsRow(showGroups: $showGroups, showCategories: $showCategories, showFilters: $showFilters) }
+            resumeRow
             banners
         }
         .padding(.horizontal)
         .padding(.top, 4)
         .padding(.bottom, 8)
+    }
+
+    /// "Continue watching": the last live channel, on the channel tabs while
+    /// browsing (not while searching, and not on the poster catalogues).
+    @ViewBuilder
+    private var resumeRow: some View {
+        if let channel = model.lastChannel, model.query.isEmpty, !model.showsCatalog,
+           model.tab == .live || model.tab == .all {
+            NavigationLink(value: Route.player(channel)) {
+                HStack(spacing: 10) {
+                    Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(Theme.primary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L("ios_resume_title")).font(.caption).foregroundStyle(Theme.onSurfaceVariant)
+                        Text(displayName(channel.name))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.onSurface)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.outline)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Theme.surfaceHighest.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(L("ios_resume_title")): \(displayName(channel.name))")
+        }
     }
 
     private var statusLine: some View {

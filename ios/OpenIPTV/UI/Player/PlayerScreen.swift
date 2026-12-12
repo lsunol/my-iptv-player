@@ -78,6 +78,7 @@ struct PlayerScreen: View {
             }
         }
         .onAppear {
+            model.noteWatched(channel)
             playback.onMutedChange = { muted in
                 if model.muted != muted { model.muted = muted }
             }
@@ -100,6 +101,15 @@ struct PlayerScreen: View {
             OrientationLock.set(.allButUpsideDown)
         }
         .onChange(of: model.muted) { _, muted in playback.setMuted(muted) }
+        .task(id: guideStreamId.map { "\($0)@\(model.guide.clock.timeIntervalSince1970)" }) {
+            if let guideStreamId { await model.guide.load(guideStreamId) }
+        }
+    }
+
+    /// The Xtream stream id of a live channel when the list has a guide.
+    private var guideStreamId: Int64? {
+        guard channel.sourceType == .live, model.guide.isEnabled else { return nil }
+        return xtreamStreamId(channel.url)
     }
 
     // MARK: Video
@@ -227,6 +237,9 @@ struct PlayerScreen: View {
                     }
                     .accessibilityLabel(favorite ? L("remove_favorite") : L("add_favorite"))
                 }
+                if let streamId = guideStreamId, let nowNext = model.guide.nowNext(streamId) {
+                    NowNextCard(nowNext: nowNext, clock: model.guide.clock)
+                }
                 if playback.isCompatibilityMode {
                     VStack(alignment: .leading, spacing: 6) {
                         Badge(text: L("ios_player_compat_badge"), color: Theme.primary)
@@ -272,6 +285,43 @@ struct PlayerScreen: View {
         controlsVisible = false
         fullscreen = false
         OrientationLock.set(.portrait, rotateTo: .portrait)
+    }
+}
+
+/// What is on air and what comes next, under the channel title.
+private struct NowNextCard: View {
+    let nowNext: NowNext
+    let clock: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let now = nowNext.now {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("ios_epg_on_now", EpgFormat.time(now.start), EpgFormat.time(now.end)))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.primary)
+                    Text(now.title).font(.body.weight(.medium)).foregroundStyle(Theme.onSurface)
+                    ProgressView(value: progress(now))
+                        .tint(Theme.primary)
+                }
+            }
+            if let next = nowNext.next {
+                Text(L("ios_epg_next", EpgFormat.time(next.start), next.title))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.onSurfaceVariant)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surfaceHighest.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(nowNext.accessibilityText)
+    }
+
+    private func progress(_ programme: EpgProgramme) -> Double {
+        let total = programme.end.timeIntervalSince(programme.start)
+        guard total > 0 else { return 0 }
+        return min(1, max(0, clock.timeIntervalSince(programme.start) / total))
     }
 }
 

@@ -82,6 +82,8 @@ final class AppModel {
     /// Shown above a working list after a failed refresh (the list stays).
     var refreshError: UiText?
     var notice: String?
+    /// The live channel last opened from the active list, to resume it.
+    var lastChannel: Channel?
 
     var catalog: VodCatalog? { catalogIndex?.catalog }
 
@@ -262,6 +264,7 @@ final class AppModel {
         loadGeneration += 1
         let generation = loadGeneration
         playlist = nil
+        lastChannel = nil
         catalogIndex = nil
         catalogWarning = nil
         loadError = nil
@@ -360,6 +363,7 @@ final class AppModel {
         self.catalogIndex = index
         self.catalogWarning = warning
         if let index { applyStoredControls(index, listId: config.id) }
+        resolveLastChannel(in: playlist, listId: config.id)
         if initial {
             if playlist.count(.live) == 0, !playlist.channels.isEmpty {
                 tab = .all
@@ -369,6 +373,21 @@ final class AppModel {
             }
         }
         scheduleFilter()
+    }
+
+    /// Remembers [channel] as the one to resume (live channels only: a movie
+    /// or an episode is not "the channel I was watching").
+    func noteWatched(_ channel: Channel) {
+        guard channel.sourceType == .live, let listId = activeListId else { return }
+        settings.setLastChannelId(listId, channel.id)
+        lastChannel = channel
+    }
+
+    /// Looks the stored id up in the loaded list; a channel that is gone from
+    /// the provider simply gives no shortcut.
+    private func resolveLastChannel(in playlist: Playlist, listId: String) {
+        guard let id = settings.lastChannelId(listId) else { lastChannel = nil; return }
+        lastChannel = playlist.channels.first { $0.id == id && $0.sourceType == .live }
     }
 
     private func markLoaded(_ id: String) {

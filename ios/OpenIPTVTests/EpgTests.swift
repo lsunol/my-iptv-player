@@ -89,3 +89,22 @@ struct EpgTests {
         #expect(epgAccount(noCredentials) == nil)
     }
 }
+
+struct LastChannelTests {
+    @Test func lastChannelIsStoredPerListAndClearedWithTheList() throws {
+        let suite = "oiptv.test.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = SettingsStore(defaults: defaults, dir: FileManager.default.temporaryDirectory)
+
+        #expect(store.lastChannelId("a") == nil)
+        store.setLastChannelId("a", "id-1")
+        store.setLastChannelId("b", "id-2")
+        #expect(store.lastChannelId("a") == "id-1")
+        #expect(store.lastChannelId("b") == "id-2")
+
+        store.clearCatalogControls("a")
+        #expect(store.lastChannelId("a") == nil)
+        #expect(store.lastChannelId("b") == "id-2")
+    }
+}

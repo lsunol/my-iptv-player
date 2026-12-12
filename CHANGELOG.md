@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **iOS:** Now/Next card (with progress bar) under the title in the player; the guide line also shows in Favorites. "Continue watching" shortcut to the last live channel opened, per list, above the channel list (Live and All tabs, hidden while searching).
+
 ## [iOS 1.0.0] - 2026-12-12 (tag `ios-v1.0.0`)
 
 First iOS release, built from source (see README, "iOS"). Separate numbering from

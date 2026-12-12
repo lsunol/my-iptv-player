@@ -123,6 +123,14 @@ IOS_EXTRA = {
         "en": "On now: %1$@, until %2$@", "es": "Ahora: %1$@, hasta las %2$@", "ca": "Ara: %1$@, fins a les %2$@", "de": "Jetzt: %1$@, bis %2$@",
         "fr": "En ce moment : %1$@, jusqu'à %2$@", "it": "Ora: %1$@, fino alle %2$@", "pt": "Agora: %1$@, até às %2$@",
     },
+    "ios_epg_on_now": {
+        "en": "On now · %1$@–%2$@", "es": "Ahora · %1$@–%2$@", "ca": "Ara · %1$@–%2$@", "de": "Jetzt · %1$@–%2$@",
+        "fr": "En ce moment · %1$@–%2$@", "it": "Ora · %1$@–%2$@", "pt": "Agora · %1$@–%2$@",
+    },
+    "ios_resume_title": {
+        "en": "Continue watching", "es": "Seguir viendo", "ca": "Continua mirant", "de": "Weiterschauen",
+        "fr": "Reprendre", "it": "Continua a guardare", "pt": "Continuar a ver",
+    },
 }
 
 

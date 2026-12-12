@@ -71,6 +71,15 @@ final class SettingsStore {
         set { defaults.set(newValue, forKey: Key.movieHintSeen) }
     }
 
+    private func lastChannelKey(_ listId: String) -> String { "v1_last_channel_\(listId)" }
+
+    /// The `Channel.id` last opened from [listId] (live channels only).
+    func lastChannelId(_ listId: String) -> String? { defaults.string(forKey: lastChannelKey(listId)) }
+
+    func setLastChannelId(_ listId: String, _ value: String?) {
+        defaults.set(value, forKey: lastChannelKey(listId))
+    }
+
     private func sortKey(_ listId: String, _ tab: SourceType) -> String { "v1_sort_\(listId)_\(tab.rawValue)" }
     private func languageKey(_ listId: String) -> String { "v1_lang_\(listId)" }
 
@@ -90,5 +99,6 @@ final class SettingsStore {
         defaults.removeObject(forKey: sortKey(listId, .movie))
         defaults.removeObject(forKey: sortKey(listId, .series))
         defaults.removeObject(forKey: languageKey(listId))
+        defaults.removeObject(forKey: lastChannelKey(listId))
     }
 }
