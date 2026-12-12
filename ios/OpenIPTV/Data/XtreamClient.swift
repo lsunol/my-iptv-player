@@ -98,6 +98,11 @@ final class XtreamClient: @unchecked Sendable {
         return object
     }
 
+    /// `get_short_epg` of one live stream: the raw JSON, see `ShortEpgParser`.
+    func fetchShortEpg(_ config: PlaylistConfig, streamId: Int64) async throws -> Data {
+        try await get(config, "get_short_epg&stream_id=\(streamId)&limit=4")
+    }
+
     private func get(_ config: PlaylistConfig, _ action: String) async throws -> Data {
         guard let urlString = buildXtreamApiUrl(server: config.server, username: config.username,
                                                 password: config.password, action: action),

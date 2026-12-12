@@ -115,6 +115,14 @@ IOS_EXTRA = {
         "en": "Back to groups", "es": "Volver a los grupos", "ca": "Torna als grups", "de": "Zurück zu den Gruppen",
         "fr": "Retour aux groupes", "it": "Torna ai gruppi", "pt": "Voltar aos grupos",
     },
+    "ios_epg_next": {
+        "en": "Next %1$@ %2$@", "es": "Después %1$@ %2$@", "ca": "Després %1$@ %2$@", "de": "Danach %1$@ %2$@",
+        "fr": "Ensuite %1$@ %2$@", "it": "Dopo %1$@ %2$@", "pt": "A seguir %1$@ %2$@",
+    },
+    "ios_epg_now_cd": {
+        "en": "On now: %1$@, until %2$@", "es": "Ahora: %1$@, hasta las %2$@", "ca": "Ara: %1$@, fins a les %2$@", "de": "Jetzt: %1$@, bis %2$@",
+        "fr": "En ce moment : %1$@, jusqu'à %2$@", "it": "Ora: %1$@, fino alle %2$@", "pt": "Agora: %1$@, até às %2$@",
+    },
 }
 
 

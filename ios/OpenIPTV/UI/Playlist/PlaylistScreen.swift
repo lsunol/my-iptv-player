@@ -421,6 +421,11 @@ struct ChannelRow: View {
                                 Text(group).font(.caption).foregroundStyle(Theme.onSurfaceVariant).lineLimit(1)
                             }
                         }
+                        if let streamId = guideStreamId, let nowNext = model.guide.nowNext(streamId) {
+                            MarqueeText(text: nowNext.line, color: Theme.primary,
+                                        accessibilityText: nowNext.accessibilityText)
+                                .id(nowNext.line)
+                        }
                     }
                 }
             }
@@ -435,6 +440,17 @@ struct ChannelRow: View {
             .buttonStyle(.borderless)
             .accessibilityLabel(favorite ? L("remove_favorite") : L("add_favorite"))
         }
+        // Re-checked every 30 s (the guide's clock): a no-op while the
+        // programme on air is known, a fetch once it has run out.
+        .task(id: guideStreamId.map { "\($0)@\(model.guide.clock.timeIntervalSince1970)" }) {
+            if let guideStreamId { await model.guide.load(guideStreamId) }
+        }
+    }
+
+    /// The Xtream stream id of a live channel when the list has a guide.
+    private var guideStreamId: Int64? {
+        guard channel.sourceType == .live, model.guide.isEnabled else { return nil }
+        return xtreamStreamId(channel.url)
     }
 }
 

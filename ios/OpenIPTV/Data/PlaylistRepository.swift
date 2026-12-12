@@ -25,7 +25,7 @@ final class PlaylistRepository: @unchecked Sendable {
     let cache: PlaylistCache
     let xtreamCache: XtreamCache
     private let configuration: URLSessionConfiguration
-    private let xtreamClient: XtreamClient
+    let xtreamClient: XtreamClient
     private let lock = NSLock()
     private var matchers: [String: XtreamStreamMatcher] = [:]
     private var seriesInfoCache: [String: SeriesInfo] = [:]

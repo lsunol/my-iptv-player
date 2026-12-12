@@ -40,6 +40,15 @@ lists are never augmented with API calls. If the API fails while the M3U works,
 the flat list is shown with a one-line warning; a load never fails because the
 catalogue could not be fetched.
 
+Explicit scope decision on record: **EPG Now/Next in the channel list (iOS)**
+(owner request 2026-12-12; supersedes "EPG" in the out-of-scope list for this
+item only). Live channel rows show the programme on air and the next one as a
+single scrolling line. Source: the provider's own Xtream `get_short_epg`
+(Xtream lists, or a pasted `get.php?username=&password=` URL), fetched lazily
+per visible row, at most 4 at a time, kept in memory for the active list only.
+Plain M3U lists (`url-tvg` XMLTV), an EPG grid and the player screen are not
+covered. A failed guide request is silent: the guide is decoration, never an error.
+
 In scope:
 
 - One or more named list configurations, persisted locally, with a list picker

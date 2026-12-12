@@ -56,6 +56,8 @@ enum Route: Hashable {
 final class AppModel {
     @ObservationIgnored let settings = SettingsStore()
     @ObservationIgnored let repository = PlaylistRepository()
+    /// Now/Next of the live channels on screen (Xtream accounts only).
+    @ObservationIgnored let guide: EpgGuide
 
     // MARK: Lists and preferences
 
@@ -107,6 +109,7 @@ final class AppModel {
     @ObservationIgnored private var loadGeneration = 0
 
     init() {
+        guide = EpgGuide(client: repository.xtreamClient)
         lists = settings.loadLists()
         favorites = settings.favoriteKeys
         muted = settings.playerMuted
@@ -276,6 +279,7 @@ final class AppModel {
         visibleMovies = []
         visibleSeries = []
         phase = .idle
+        guide.configure(activeList)
         guard let config = activeList else { return }
 
         loadTask = Task { [weak self] in
