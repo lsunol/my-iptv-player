@@ -41,6 +41,11 @@ struct PlayerScreen: View {
         fullscreen || (UIDevice.current.userInterfaceIdiom == .phone && verticalSizeClass == .compact)
     }
 
+    /// iPhone/iPad app running on a Mac: the window keeps its toolbar in
+    /// fullscreen (so Back stays reachable) and the app's exit button is
+    /// always offered, since AVKit's own fullscreen button is not reliable there.
+    private var onMac: Bool { ProcessInfo.processInfo.isiOSAppOnMac }
+
     var body: some View {
         // One layout for both modes: the video view keeps its identity and
         // only its frame changes. Swapping layouts rebuilt the player surface,
@@ -57,7 +62,7 @@ struct PlayerScreen: View {
         .overlay(alignment: .topLeading) {
             // AVKit's own controls already carry exit and mute (the full-screen
             // button is routed to ours); only the VLC engine needs the app's.
-            if isFullscreen, playback.engine == .vlc, controlsVisible || UIAccessibility.isVoiceOverRunning {
+            if isFullscreen, playback.engine == .vlc || onMac, controlsVisible || UIAccessibility.isVoiceOverRunning {
                 fullscreenControls.transition(.opacity)
             }
         }
@@ -67,7 +72,7 @@ struct PlayerScreen: View {
         .background(Color.black.ignoresSafeArea())
         .navigationTitle(displayName(channel.name))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(isFullscreen ? .hidden : .visible, for: .navigationBar)
+        .toolbar(isFullscreen && !onMac ? .hidden : .visible, for: .navigationBar)
         .statusBarHidden(isFullscreen)
         .persistentSystemOverlays(isFullscreen ? .hidden : .automatic)
         .toolbar {
