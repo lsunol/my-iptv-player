@@ -134,6 +134,32 @@ It has the same lists, tabs, search, favorites and Xtream catalogue as the
 Android app, plus Now/Next on live channels for Xtream lists. Cast and DLNA are
 Android only. Not yet verified on a physical iPhone with a real provider.
 
+To build an unsigned IPA for sideloading (no Apple developer account needed):
+
+```bash
+sh ios/scripts/build-ipa.sh         # writes ios/build/dist/OpenIPTV-<version>.ipa
+```
+
+#### Install the IPA on an iPhone or iPad
+
+The IPA is not signed. iOS only runs apps signed with an Apple ID, so each user
+signs it with their own free Apple ID using one of these tools:
+
+- **SideStore** (recommended): refreshes the signature on the device itself, so
+  the app does not expire every 7 days once it is set up.
+- **AltStore**: refreshes automatically while AltServer runs on a Mac or PC on
+  the same Wi-Fi.
+- **Sideloadly**: installs from a computer over USB. You must reinstall it
+  every 7 days.
+
+Steps: enable Developer Mode on the device (Settings › Privacy & Security ›
+Developer Mode, iOS 16+), install the IPA with the tool and your Apple ID, then
+trust the profile in Settings › General › VPN & Device Management.
+
+A free Apple ID signature lasts **7 days**. Without a refresh, the app stops
+opening until it is signed again. Its data (lists, favorites) stays on the
+device unless you reinstall it with a different Apple ID.
+
 ## Repository layout
 
 ```text
