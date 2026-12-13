@@ -116,7 +116,7 @@
   "plat_ios": "iPhone",
   "ios_lead": "La app para iPhone y iPad (iOS 17 o posterior) tiene las mismas listas, búsqueda, favoritos y catálogo, muestra qué hay ahora y después en los canales en directo y envía al televisor con AirPlay.",
   "ios_h": "Pídele a tu IA que la instale",
-  "ios_p": "Un iPhone ejecuta apps firmadas con tu propio Apple ID, así que deja que tu asistente de IA la compile o la firme por ti. Solo te pide las pocas cosas que solo puedes hacer tú.",
+  "ios_p": "Un iPhone ejecuta apps firmadas con tu propio Apple ID, así que deja que tu asistente de IA haga los pasos necesarios por ti. Solo te pide las pocas cosas que solo puedes hacer tú.",
   "ios1_h": "Abre tu asistente de IA",
   "ios1_p": "Sirve cualquiera que pueda ejecutar comandos: Claude Code, GitHub Copilot, opencode, pi… En un Mac compila la app con Xcode; en Windows instala el archivo ya hecho con una herramienta de sideloading.",
   "ios2_h": "Pega el prompt",
