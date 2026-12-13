@@ -127,5 +127,6 @@
   "ios4_p": "Amb un Apple ID gratuït la signatura dura 7 dies. Demana a la teva IA que la reinstal·li, o deixa que AltStore o SideStore la renovin. Les teves llistes es mantenen.",
   "ios_repo": "App per a iPhone a GitHub",
   "ios_doc": "Llegeix les instruccions",
-  "ios_meta": "iPhone i iPad · iOS 17 o posterior · Apple ID gratuït"
+  "ios_meta": "iPhone i iPad · iOS 17 o posterior · Apple ID gratuït",
+  "ios_credit": "L'app per a iPhone és gràcies a <a href=\"https://github.com/ctari\" rel=\"noopener\">ctari</a>."
 }

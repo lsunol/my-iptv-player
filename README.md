@@ -4,7 +4,7 @@ A small, transparent IPTV player for Android, with a separate iOS port.
 
 This repository holds **two apps of the same product**: the Android app
 (`app/`, Kotlin + Compose, the reference implementation) and the iPhone/iPad app
-(`ios/`, SwiftUI, contributed by ctari). They share the product rules and the
+(`ios/`, SwiftUI), which exists thanks to [ctari](https://github.com/ctari). They share the product rules and the
 translations, not code. The iOS app is not on the App Store and will not be: to
 get it, ask an AI assistant to follow [`ios/AGENTS.md`](ios/AGENTS.md) (see
 [iOS](#ios-build-from-source) below).
@@ -127,6 +127,8 @@ cable/port, unlock the phone, or use wireless debugging (`adb pair` +
 `adb connect`).
 
 ### iOS (build from source)
+
+The iOS app exists thanks to [ctari](https://github.com/ctari).
 
 The easy way: open an AI coding assistant (Claude Code, GitHub Copilot,
 opencode, pi…) and paste:

@@ -167,7 +167,7 @@ Simulators) and look again.
 
 ### What it is
 
-A SwiftUI port of the Android app (contributed by ctari, merged 2026-12-13), in
+A SwiftUI port of the Android app (thanks to [ctari](https://github.com/ctari), merged 2026-12-13), in
 this folder only. It is a **separate implementation**, not shared code: no
 Kotlin Multiplatform, no shared module. Behaviour should match Android unless an
 iOS scope decision below says otherwise.
