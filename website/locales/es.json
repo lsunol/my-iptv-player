@@ -116,7 +116,7 @@
   "plat_ios": "iPhone",
   "ios_lead": "La app para iPhone y iPad (iOS 17 o posterior) tiene las mismas listas, búsqueda, favoritos y catálogo, muestra qué hay ahora y después en los canales en directo y envía al televisor con AirPlay.",
   "ios_h": "Pídele a tu IA que la instale",
-  "ios_p": "No está en la App Store, ni lo estará: Apple cobra una cuota anual y revisa cada app, y esto es un proyecto personal gratuito. Un iPhone ejecuta apps firmadas con tu propio Apple ID, así que deja que tu asistente de IA la compile o la firme por ti. Solo te pide las pocas cosas que solo puedes hacer tú.",
+  "ios_p": "Un iPhone ejecuta apps firmadas con tu propio Apple ID, así que deja que tu asistente de IA la compile o la firme por ti. Solo te pide las pocas cosas que solo puedes hacer tú.",
   "ios1_h": "Abre tu asistente de IA",
   "ios1_p": "Sirve cualquiera que pueda ejecutar comandos: Claude Code, GitHub Copilot, opencode, pi… En un Mac compila la app con Xcode; en Windows instala el archivo ya hecho con una herramienta de sideloading.",
   "ios2_h": "Pega el prompt",
@@ -127,7 +127,5 @@
   "ios4_p": "Con un Apple ID gratuito la firma dura 7 días. Pídele a tu IA que la reinstale, o deja que AltStore o SideStore la renueven. Tus listas se mantienen.",
   "ios_repo": "App para iPhone en GitHub",
   "ios_doc": "Leer las instrucciones",
-  "ios_meta": "iPhone y iPad · iOS 17 o posterior · Apple ID gratuito",
-  "ios_why": "¿Por qué no está en la App Store?",
-  "ios_why_p": "Publicar allí supone pagar una cuenta de desarrollador cada año y pasar la revisión de Apple, lenta e imprevisible con los reproductores IPTV. No compensa para una app gratuita y sin ingresos. La página de versiones tiene un archivo sin firmar (IPA) que firmas con tu propio Apple ID; el repositorio explica cómo, y una IA puede hacerlo por ti."
+  "ios_meta": "iPhone y iPad · iOS 17 o posterior · Apple ID gratuito"
 }

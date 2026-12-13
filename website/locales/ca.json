@@ -116,7 +116,7 @@
   "plat_ios": "iPhone",
   "ios_lead": "L'app per a iPhone i iPad (iOS 17 o posterior) té les mateixes llistes, cerca, preferits i catàleg, mostra què fan ara i després als canals en directe i envia al televisor amb AirPlay.",
   "ios_h": "Demana a la teva IA que la instal·li",
-  "ios_p": "No és a l'App Store, ni hi serà: Apple cobra una quota anual i revisa cada app, i això és un projecte personal gratuït. Un iPhone executa apps signades amb el teu propi Apple ID, així que deixa que el teu assistent d'IA la compili o la signi per tu. Només et demana les poques coses que només pots fer tu.",
+  "ios_p": "Un iPhone executa apps signades amb el teu propi Apple ID, així que deixa que el teu assistent d'IA la compili o la signi per tu. Només et demana les poques coses que només pots fer tu.",
   "ios1_h": "Obre el teu assistent d'IA",
   "ios1_p": "Serveix qualsevol que pugui executar ordres: Claude Code, GitHub Copilot, opencode, pi… En un Mac compila l'app amb Xcode; a Windows instal·la el fitxer ja fet amb una eina de sideloading.",
   "ios2_h": "Enganxa el prompt",
@@ -127,7 +127,5 @@
   "ios4_p": "Amb un Apple ID gratuït la signatura dura 7 dies. Demana a la teva IA que la reinstal·li, o deixa que AltStore o SideStore la renovin. Les teves llistes es mantenen.",
   "ios_repo": "App per a iPhone a GitHub",
   "ios_doc": "Llegeix les instruccions",
-  "ios_meta": "iPhone i iPad · iOS 17 o posterior · Apple ID gratuït",
-  "ios_why": "Per què no és a l'App Store?",
-  "ios_why_p": "Publicar-hi vol dir pagar un compte de desenvolupador cada any i passar la revisió d'Apple, lenta i imprevisible amb els reproductors IPTV. No compensa per a una app gratuïta i sense ingressos. La pàgina de versions té un fitxer sense signar (IPA) que signes amb el teu propi Apple ID; el repositori explica com, i una IA ho pot fer per tu."
+  "ios_meta": "iPhone i iPad · iOS 17 o posterior · Apple ID gratuït"
 }
