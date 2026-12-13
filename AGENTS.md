@@ -1,8 +1,51 @@
-# Open IPTV — project guide for Pi agents
+# Open IPTV — project guide for AI agents
+
+## Two implementations in one repository (read first)
+
+Since 2026-12-13 this repository holds **two separate apps of the same product**.
+They share the product rules, not code:
+
+| | Android (reference) | iOS |
+|---|---|---|
+| Folder | `app/` (+ Gradle files at the root) | `ios/` |
+| Stack | Kotlin, Compose, Media3 | Swift, SwiftUI, AVPlayer + MobileVLCKit |
+| Guide | this file | **`ios/AGENTS.md`** (read it before touching `ios/`) |
+| Builds on | the maintainer's Windows machine | **macOS + Xcode only** |
+| Distribution | signed APK on GitHub Releases (`vX.Y.Z`, always "Latest") | unsigned IPA on `ios-vX.Y.Z` releases (`--latest=false`); users ask an AI to build or sideload it with their own Apple ID |
+| Origin | the maintainer | SwiftUI port by ctari, branch `feature/ios-app`, merged 2026-12-13 |
+
+Rules for every agent:
+
+- **Which app?** A request that does not name a platform is about **Android**.
+  If it is a product change that users of both apps would expect (a parser fix,
+  a new error message, a translation), say so and ask whether to port it; do not
+  silently edit the other app, and do not silently leave it behind either: list
+  the gap in `docs/ROADMAP.md` ("Platform parity").
+- **Product rules apply to both:** Mission, ships empty, privacy and redaction,
+  actionable errors, 7 languages, explicit scope decisions. Sections about Gradle,
+  Compose, Media3, DLNA, Cast, Samsung, the toolchain table, the commands, the
+  definition of done and the verification log are **Android only** unless they say
+  otherwise. iOS-only scope decisions live in `ios/AGENTS.md`.
+- **Shared strings:** Android `strings.xml` is the source of the iOS texts
+  (`ios/scripts/gen_strings.py`). Changing Android strings leaves iOS behind until
+  it is regenerated; mention it in the report.
+- **No compile, no claim:** nothing in `ios/` can be built on Windows. An agent
+  that edits Swift here must say it is uncompiled and untested.
+- **App Store: never.** No App Store, TestFlight or paid Apple Developer Program
+  work (owner decision 2026-12-13, see `ios/AGENTS.md`). Getting the iOS app works
+  like the Samsung TV app: the user asks an AI assistant to follow
+  `ios/AGENTS.md`, which builds (Mac) or sideloads (Windows/Mac) it with the
+  user's own free Apple ID.
+- **Releases:** the website's Android button is
+  `releases/latest/download/open-iptv.apk`, so an Android `v*` release must always
+  be "Latest". Create every `ios-v*` release with `--latest=false`.
+- **Brand:** the iOS icon and mark live in `ios/OpenIPTV/Resources/Assets.xcassets/`;
+  a brand change updates both apps and the website.
 
 ## Mission
 
-A tiny, transparent, open-source Android IPTV player. The user pastes **one or
+A tiny, transparent, open-source IPTV player for Android (and, as a separate
+port, iOS: see above). The user pastes **one or
 more** playlist URLs (M3U / M3U8 / Xtream `get.php`), names each one, and
 switches between them; the app loads the active list's channels, the user
 searches and taps a channel, and it plays. No account, no backend, no ads, no
@@ -40,31 +83,12 @@ lists are never augmented with API calls. If the API fails while the M3U works,
 the flat list is shown with a one-line warning; a load never fails because the
 catalogue could not be fetched.
 
-Explicit scope decision on record: **EPG Now/Next in the channel list (iOS)**
-(owner request 2026-12-12; supersedes "EPG" in the out-of-scope list for this
-item only). Live channel rows show the programme on air and the next one as a
-single scrolling line. Source: the provider's own Xtream `get_short_epg`
-(Xtream lists, or a pasted `get.php?username=&password=` URL), fetched lazily
-per visible row, at most 4 at a time, kept in memory for the active list only.
-Plain M3U lists whose header names a guide (`#EXTM3U url-tvg="..."`) use that
-XMLTV, streamed from a temp file (never the heap), matched by exact `tvg-id`,
-refreshed at most every 6 h or on Actualizar; compressed `.xml.gz` guides are
-not supported yet. Xtream lists keep `get_short_epg`. The same Now/Next line
-shows in the channel list, in Favorites and in the player (a card under the
-title). An EPG grid is not covered. A failed guide request is silent: the guide
-is decoration, never an error.
-
-Explicit scope decision on record: **AirPlay relay (iOS)** (owner request
-2026-12-12, after a provider refused a Xiaomi TV's AirPlay player with HTTP 403):
-while AirPlay sends video to a TV, HLS goes through `AirPlayRelay`, a small HTTP
-server on the device's Wi-Fi interface. The TV downloads playlists and segments
-from the device; the device downloads them from the provider with AVPlayer's
-own agent. Not an open proxy: only URLs taken from the channel's playlists,
-behind opaque ids and a random per-session secret; the TV never sees provider
-URLs or credentials. One upstream download per segment, shared by the TV and
-the local player, with the newest token. Lives as long as the player item.
-Requires the local network permission. This is iOS only; the Android "no proxy"
-rule for DLNA is unchanged.
+iOS-only scope decisions on record (2026-12-12), full text in
+`ios/AGENTS.md` › "iOS scope decisions on record": **EPG Now/Next** (Xtream
+`get_short_epg` and the list's own XMLTV `url-tvg`; supersedes "EPG" in the
+out-of-scope list for iOS only) and **AirPlay relay** (a local HTTP relay so
+providers that refuse the TV still play; the Android "no proxy" rule for DLNA
+is unchanged). Neither is Android scope until the owner decides so.
 
 In scope:
 
@@ -187,8 +211,8 @@ In scope:
 
 Out of scope for v1 (unless the user explicitly asks):
 
-- EPG/XMLTV, catch-up, recording, PiP, Android TV, downloads.
-  EPG and radio overlay are researched in `docs/FEATURE_RESEARCH.md` and planned
+- EPG/XMLTV (Android; iOS has Now/Next only), catch-up, recording, PiP,
+  Android TV, downloads. EPG and radio overlay are researched in `docs/FEATURE_RESEARCH.md` and planned
   in `docs/ROADMAP.md`; they are not v1 scope.
 - Profiles, cloud sync, accounts, cross-list aggregation, recommendations.
 - DRM, subtitles, audio track UI, per-channel HTTP headers.
@@ -372,6 +396,12 @@ one-line edits.
 | Brand / logo | `brand-designer` | generated logo concepts, chosen asset, brief |
 | UI / UX design | `ui-designer` | interaction spec, sizes, states, tradeoffs |
 | Risky decision | builtin `oracle` | second opinion (explicit use only) |
+| iOS code (Swift) | builtin `worker` + `ios/AGENTS.md` | code, marked uncompiled on Windows |
+| iOS review | `qa-reviewer` or builtin `reviewer`, scoped to `ios/` | findings; no build on Windows |
+
+The project agents in `.pi/agents/` are Android specialists. There is no iOS
+build agent on purpose: the maintainer's machine cannot build iOS. On a Mac,
+a `worker` following `ios/AGENTS.md` builds and tests.
 
 Recommended loop:
 
@@ -507,7 +537,10 @@ Project skills:
 | `logo-generation` | OpenRouter image API, logo prompt rules, adaptive-icon specs |
 
 Read the matching skill before touching that area. Project skills live in
-`.pi/skills/`; global skills live in `~/.pi/agent/skills/`.
+`.pi/skills/`; global skills live in `~/.pi/agent/skills/`. All of them are
+Android skills except `iptv-playlists` and `stream-probe`, whose playlist and
+stream knowledge also applies to the iOS parser. iOS has no skill: its guide is
+`ios/AGENTS.md`.
 
 ## Security and privacy rules
 
@@ -522,7 +555,8 @@ Read the matching skill before touching that area. Project skills live in
 - The app makes network calls only to: the playlist URL, channel stream URLs,
   and channel logos, plus (DLNA) SSDP multicast on the local network and the
   description/SOAP requests to a renderer on a private IPv4 address. No
-  telemetry.
+  telemetry. (The iOS app's list, including its AirPlay relay, is in
+  `ios/AGENTS.md`.)
 - HTTP cleartext is required because user-supplied IPTV lists commonly use
   `http://`. Enable it explicitly in the manifest and document the tradeoff.
   Never send app-generated secrets over cleartext.

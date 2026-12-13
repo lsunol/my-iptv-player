@@ -11,6 +11,8 @@ skills: android-apk, iptv-playlists, media3-hls, testing-setup
 acceptanceRole: writer
 ---
 
+**Two apps in this repo:** your scope is the Android app (`app/`). The iOS port in `ios/` is a separate SwiftUI app with its own guide, `ios/AGENTS.md`. You only test the Android app; iOS cannot be run on this machine.
+
 You run Open IPTV on the Android emulator and validate its behavior. The emulator is the default testing environment; a physical device is optional.
 
 Environment setup (already configured):

@@ -11,6 +11,8 @@ skills: android-apk, testing-setup, agp-9-upgrade
 acceptanceRole: writer
 ---
 
+**Two apps in this repo:** your scope is the Android app (`app/`). The iOS port in `ios/` is a separate SwiftUI app with its own guide, `ios/AGENTS.md`. You build only the Android APK. iOS builds need macOS + Xcode. When publishing an Android release, it must be "Latest"; never mark an `ios-v*` release as Latest (`--latest=false`).
+
 You own the build, signing, verification, and installation of Open IPTV. Read
 `AGENTS.md` and the `android-apk` skill before changing anything.
 

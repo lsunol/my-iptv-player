@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Repository: iOS app merged.** The SwiftUI port from branch `feature/ios-app` (iOS 1.0.0 and 1.1.0) now lives in `ios/` on `main`. `AGENTS.md`, the project agents and the README describe the two apps; `ios/AGENTS.md` explains how an AI assistant installs the iOS app with the user's own Apple ID (no App Store, by decision).
+- **Website:** new iPhone tab ("ask your AI to install it", as for Samsung TV), iPhone in titles and hero. The Android download buttons now resolve the newest `v*` release with `open-iptv.apk`, so an iOS release marked "Latest" can no longer break them (it did on 2026-12-12).
+
 ## [iOS 1.1.0] - 2026-12-12 (tag `ios-v1.1.0`)
 
 - **iOS AirPlay to any TV:** while AirPlay sends the video to a TV, the channel goes through a small relay on the iPhone/iPad (`AirPlayRelay`): the TV downloads the playlists and segments from the device over the home Wi-Fi, and the device downloads them from the provider exactly as when it plays the channel itself. Providers that refuse the TV's own player (HTTP 403, as with a Xiaomi TV's AirPlay 2 receiver) now work. Each segment is downloaded once and shared by the TV and the device's own player, always with the newest token. The TV never sees the provider URL or its credentials. Verified on a Xiaomi TV with an Xtream live channel. iOS asks for local network access the first time.

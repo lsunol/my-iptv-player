@@ -49,7 +49,17 @@ gh release create v0.3.0 /tmp/open-iptv.apk --title "v0.3.0" --notes "SHA-256: �
 ```
 
 La versión y la fecha que se ven bajo los botones se leen de la API pública de
-GitHub (`releases/latest`); si falla, se muestra "Android 7.0 o superior".
+GitHub (`releases`): `main.js` elige la release `v*` más reciente que lleve
+`open-iptv.apk` y apunta los botones directamente a ella; si falla, se muestra
+"Android 7.0 o superior" y los botones siguen con `releases/latest/...`.
+
+El repo también publica releases de iOS (`ios-v*`, IPA sin firmar). Créalas
+siempre con `--latest=false`: si una `ios-v*` queda como "Latest", el enlace
+`releases/latest/download/open-iptv.apk` da 404 a quien no ejecute JS (pasó el
+2026-12-12).
+
+La pestaña **iPhone** no descarga nada: igual que la de Samsung TV, da un prompt
+para que una IA siga `ios/AGENTS.md` (no hay App Store, por decisión).
 
 ## Imágenes
 

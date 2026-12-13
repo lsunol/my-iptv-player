@@ -175,6 +175,21 @@ Optional, once releases exist: submit to **IzzyOnDroid** (an F-Droid-compatible
 repo that consumes your already-signed release APK) and mention that
 **Obtainium** can follow the releases for automatic updates.
 
+## Platform parity (Android ↔ iOS)
+
+The iOS app (`ios/`) is a separate SwiftUI port merged on 2026-12-13. Gaps are
+listed here so neither app drifts silently; porting one is an explicit decision.
+
+| Feature | Android | iOS |
+|---|---|---|
+| Chromecast, DLNA, Samsung TV app target, TV destination strip | yes | no (AirPlay instead) |
+| AirPlay (with local relay) | no | yes |
+| EPG Now/Next (Xtream `get_short_epg`, XMLTV `url-tvg`) | no | yes |
+| Channel groups as folders | no (group pills) | yes |
+| "Continue watching" shortcut | no | yes |
+| VLC fallback for streams the native player refuses | no | yes |
+| Texts | source (`strings.xml`) | generated; 5 keys behind on 2026-12-13 |
+
 ## Suggested order
 
 1. Signed release + GitHub Actions (see above). Nothing is distributable until

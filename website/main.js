@@ -90,13 +90,24 @@
   });
   setLang(window.__lang || 'en', false);
 
-  // Latest release (version + date). Purely cosmetic: the page works without it.
-  fetch('https://api.github.com/repos/lsunol/my-iptv-player/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+  // Newest Android release (version + date). The repo also publishes iOS releases
+  // (tags ios-v*), so "latest" is not trusted: pick the newest v* tag that carries
+  // open-iptv.apk and point the download buttons straight at it. Without this the
+  // buttons keep their releases/latest/... href, which works while v* is "Latest".
+  fetch('https://api.github.com/repos/lsunol/my-iptv-player/releases?per_page=20', { headers: { Accept: 'application/vnd.github+json' } })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((rel) => { release = rel; renderRelease(); })
+    .then((list) => {
+      const rel = list.find((x) => !x.draft && !x.prerelease && /^v\d/.test(x.tag_name)
+        && (x.assets || []).some((a) => a.name === 'open-iptv.apk'));
+      if (!rel) return;
+      release = rel;
+      const apk = rel.assets.find((a) => a.name === 'open-iptv.apk').browser_download_url;
+      document.querySelectorAll('a[href$="/releases/latest/download/open-iptv.apk"]').forEach((a) => { a.href = apk; });
+      renderRelease();
+    })
     .catch(() => {});
 
-  // Platform selector (Android / Samsung TV). Without JS both panels are shown (see <noscript> in index.html).
+  // Platform selector (Android / iPhone / Samsung TV). Without JS both panels are shown (see <noscript> in index.html).
   const tabs = [...document.querySelectorAll('[role="tab"][data-platform]')];
   const selectPlatform = (name, focus) => {
     if (!tabs.some((t) => t.dataset.platform === name)) name = 'android';
@@ -121,7 +132,7 @@
     a.addEventListener('click', () => selectPlatform(a.dataset.platformLink));
   });
   const wanted = (/[?&]platform=(\w+)/.exec(location.search) || [])[1] || location.hash.replace('#', '');
-  selectPlatform(wanted === 'samsung' ? 'samsung' : 'android');
+  selectPlatform(['ios', 'samsung'].includes(wanted) ? wanted : 'android');
 
   // Copy button for the AI prompt.
   document.querySelectorAll('[data-copy]').forEach((btn) => {

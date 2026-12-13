@@ -10,6 +10,8 @@ inheritSkills: true
 skills: logo-generation, mobile-android-design
 ---
 
+**Two apps in this repo:** your scope is the Android app (`app/`). The iOS port in `ios/` is a separate SwiftUI app with its own guide, `ios/AGENTS.md`. A brand change also replaces the iOS icon (`ios/OpenIPTV/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png`, 1024 px, no transparency) and mark (`LogoMark.imageset/logo-mark.svg`); list them in your brief.
+
 You are the visual designer for Open IPTV, a small Android IPTV player.
 
 The product palette is fixed:

@@ -1,6 +1,13 @@
 # Open IPTV
 
-A small, transparent Android IPTV player.
+A small, transparent IPTV player for Android, with a separate iOS port.
+
+This repository holds **two apps of the same product**: the Android app
+(`app/`, Kotlin + Compose, the reference implementation) and the iPhone/iPad app
+(`ios/`, SwiftUI, contributed by ctari). They share the product rules and the
+translations, not code. The iOS app is not on the App Store and will not be: to
+get it, ask an AI assistant to follow [`ios/AGENTS.md`](ios/AGENTS.md) (see
+[iOS](#ios-build-from-source) below).
 
 **Status: functional Android player with multiple lists, favorites and a custom
 brand mark.** Paste one or more playlist URLs, browse Live/Movies/Series,
@@ -121,8 +128,20 @@ cable/port, unlock the phone, or use wireless debugging (`adb pair` +
 
 ### iOS (build from source)
 
-The iPhone app (SwiftUI, in `ios/`) is distributed as source for now: there is
-no App Store or TestFlight build. You need Xcode, an iPhone or simulator running
+The easy way: open an AI coding assistant (Claude Code, GitHub Copilot,
+opencode, pi…) and paste:
+
+```text
+Clone https://github.com/lsunol/my-iptv-player and follow ios/AGENTS.md to install the Open IPTV app on my iPhone. Ask me for anything only I can do.
+```
+
+On a Mac it builds and signs the app with your free Apple ID; on Windows it
+sideloads the unsigned IPA from the latest `ios-v*` release. The manual steps
+are below.
+
+The iPhone app (SwiftUI, in `ios/`) is distributed as source and as an unsigned
+IPA: there is no App Store or TestFlight build, by decision (fees and review are
+not worth it for a free hobby app). You need Xcode, an iPhone or simulator running
 iOS 17+, and your own Apple development team for a physical device.
 
 ```bash
@@ -164,7 +183,9 @@ device unless you reinstall it with a different Apple ID.
 
 ```text
 .
-├── AGENTS.md                 # project rules for Pi agents
+├── AGENTS.md                 # project rules for AI agents (both apps)
+├── app/                      # Android app (Kotlin, Compose, Media3)
+├── ios/                      # iOS app (SwiftUI); its own AGENTS.md
 ├── CHANGELOG.md              # release notes
 ├── LICENSE                   # GPLv3
 ├── .pi/

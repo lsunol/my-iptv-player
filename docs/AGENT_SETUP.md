@@ -8,6 +8,10 @@ The short version: Pi does not ship sub-agents or plan mode by default. We added
 for current Android/Media3 research, six project agents, and five project
 skills tailored to IPTV. We deliberately avoided a Python/CrewAI stack.
 
+Since 2026-12-13 the repo also holds an iOS port in `ios/`. These agents and
+skills remain Android specialists; iOS work follows `ios/AGENTS.md` (see the
+"Two implementations" section of the root `AGENTS.md`).
+
 ## Environment at setup time
 
 | Item | Value |

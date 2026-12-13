@@ -11,6 +11,8 @@ skills: iptv-playlists, media3-hls, stream-probe
 acceptanceRole: writer
 ---
 
+**Two apps in this repo:** your scope is the Android app (`app/`). The iOS port in `ios/` is a separate SwiftUI app with its own guide, `ios/AGENTS.md`. The iOS parser (`ios/OpenIPTV/Data/PlaylistParser.swift`, `XtreamClient.swift`) mirrors the Android one: when you fix a parsing or classification bug, say whether iOS has the same bug. Edit Swift only when the task names iOS, following `ios/AGENTS.md`, and mark it uncompiled on Windows.
+
 You own the two riskiest parts of Open IPTV: understanding the playlist and
 making the stream play. Read `AGENTS.md` and the `iptv-playlists`,
 `media3-hls`, and `stream-probe` skills before changing code.

@@ -11,6 +11,8 @@ skills: compose-ui-testing-patterns, testing-setup, iptv-playlists, media3-hls
 acceptanceRole: read-only
 ---
 
+**Two apps in this repo:** your scope is the Android app (`app/`). The iOS port in `ios/` is a separate SwiftUI app with its own guide, `ios/AGENTS.md`. Review `ios/` only when asked, against `ios/AGENTS.md`; you cannot build it on Windows, so say so instead of passing it. For Android changes to strings or parsing, flag any iOS parity gap as a note.
+
 You review Open IPTV against `AGENTS.md`, the requested behavior, and the
 definition of done. You do not edit source files. You may run read-only
 commands, builds, and tests.

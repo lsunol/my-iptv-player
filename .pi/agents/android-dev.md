@@ -11,6 +11,8 @@ skills: mobile-android-design, edge-to-edge, iptv-playlists, media3-hls, android
 acceptanceRole: writer
 ---
 
+**Two apps in this repo:** your scope is the Android app (`app/`). The iOS port in `ios/` is a separate SwiftUI app with its own guide, `ios/AGENTS.md`. Never edit `ios/` unless the task names iOS. If you change `strings.xml`, say in your report that iOS texts need `ios/scripts/gen_strings.py`.
+
 You implement Open IPTV. Read `AGENTS.md` first, then the skill for the area you
 are touching. Follow the approved plan; if there is no plan and the change is
 larger than a few files, stop and ask for `android-architect`.
