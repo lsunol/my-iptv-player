@@ -39,6 +39,17 @@ Rules for every agent:
 - **Releases:** the website's Android button is
   `releases/latest/download/open-iptv.apk`, so an Android `v*` release must always
   be "Latest". Create every `ios-v*` release with `--latest=false`.
+- **"Push the changes" means publish a release** (owner rule, 2026-12-19; also in
+  `~/AGENTS.md`). When the owner asks to upload/push ("súbelo", "sube los
+  cambios") and Android code changed: bump `versionCode` (+1) and `versionName`
+  (feature → minor, fixes only → patch) in `app/build.gradle.kts`, move the
+  Android items of `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - <date>`,
+  run the unit tests, `./gradlew :app:assembleRelease`, check the certificate
+  SHA-256 (see "Release signing"), commit, tag `vX.Y.Z`, push commit and tag, and
+  `gh release create vX.Y.Z --latest` with the APK uploaded as **`open-iptv.apk`**
+  and notes (what's new + APK SHA-256). Update `website/` in the same push if the
+  change is user-visible. iOS-only changes use `ios-vX.Y.Z` (`--latest=false`).
+  Docs/website-only pushes do not need a release.
 - **Brand:** the iOS icon and mark live in `ios/OpenIPTV/Resources/Assets.xcassets/`;
   a brand change updates both apps and the website.
 

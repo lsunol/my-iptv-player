@@ -2,10 +2,13 @@
 
 ## [Unreleased]
 
-- **Send a list to the Samsung TV app:** editing a saved list now offers "Send this list to the TV". Pick the TV with the Open IPTV app and the list (M3U URL, or Xtream server, user and password) reaches the TV, which asks you to confirm with OK on the remote, checks the connection and makes it its active list; the phone shows the result (added, updated, cancelled, or a readable error such as wrong credentials). No more typing URLs and passwords with the remote. Needs the TV app version with this feature (contract section 2b); an older one is detected and you are asked to update it.
-- **Android Continue watching:** remembers the last live channel opened for each playlist and offers a one-tap shortcut above the Live/All lists. It is hidden while searching, drops automatically if the provider removes the channel, and is cleared when that playlist is edited or deleted. The initial splash remains intentionally brief; no animation was added.
 - **Repository: iOS app merged.** The SwiftUI port from branch `feature/ios-app` (iOS 1.0.0 and 1.1.0) now lives in `ios/` on `main`. `AGENTS.md`, the project agents and the README describe the two apps; `ios/AGENTS.md` explains how an AI assistant installs the iOS app with the user's own Apple ID (no App Store, by decision).
 - **Website:** new iPhone tab ("ask your AI to install it", as for Samsung TV), iPhone in titles and hero. The Android download buttons now resolve the newest `v*` release with `open-iptv.apk`, so an iOS release marked "Latest" can no longer break them (it did on 2026-12-12).
+
+## [1.5.0] - 2026-12-19
+
+- **Send a list to the Samsung TV app:** editing a saved list now offers "Send this list to the TV". Pick the TV with the Open IPTV app and the list (M3U URL, or Xtream server, user and password) reaches the TV, which asks you to confirm with OK on the remote, checks the connection and makes it its active list; the phone shows the result (added, updated, cancelled, or a readable error such as wrong credentials). No more typing URLs and passwords with the remote. Needs the TV app version with this feature (contract section 2b); an older one is detected and you are asked to update it.
+- **Continue watching:** remembers the last live channel opened for each playlist and offers a one-tap shortcut above the Live/All lists. It is hidden while searching, drops automatically if the provider removes the channel, and is cleared when that playlist is edited or deleted. The initial splash remains intentionally brief; no animation was added.
 
 ## [iOS 1.1.0] - 2026-12-12 (tag `ios-v1.1.0`)
 
