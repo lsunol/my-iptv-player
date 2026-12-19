@@ -66,6 +66,12 @@ the local player, with the newest token. Lives as long as the player item.
 Requires the local network permission. This is iOS only; the Android "no proxy"
 rule for DLNA is unchanged.
 
+Explicit scope decision on record: **Picture in Picture (iOS)** (owner request
+2026-12-19; supersedes "PiP" in the out-of-scope list for the iOS app only):
+leaving the app while a channel plays keeps it in the system's floating
+window (`AVPlayerViewController` with automatic PiP from inline). Native
+engine only: channels on the VLC compatibility engine have no PiP.
+
 In scope:
 
 - One or more named list configurations, persisted locally, with a list picker

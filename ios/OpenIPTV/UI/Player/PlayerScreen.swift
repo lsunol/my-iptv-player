@@ -1,5 +1,8 @@
 import AVKit
+import OSLog
 import SwiftUI
+
+private let log = Logger(subsystem: "dev.lluissunol.iptv", category: "player")
 
 /// Orientation lock read by the app delegate. The player locks landscape in
 /// fullscreen and portrait right after leaving it (like the Android app,
@@ -30,6 +33,7 @@ struct PlayerScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var playback = PlayerModel()
     @State private var fullscreen = false
     /// Fullscreen buttons (exit, mute): hidden until a tap, then they fade.
@@ -85,6 +89,7 @@ struct PlayerScreen: View {
         }
         .onAppear {
             model.noteWatched(channel)
+            model.channelAnchor = channel.id
             playback.onMutedChange = { muted in
                 if model.muted != muted { model.muted = muted }
             }
@@ -107,6 +112,18 @@ struct PlayerScreen: View {
             OrientationLock.set(.allButUpsideDown)
         }
         .onChange(of: model.muted) { _, muted in playback.setMuted(muted) }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                // PiP only exists for AVPlayer: say which engine was playing.
+                log.info("background while playing: engine=\(String(describing: playback.engine), privacy: .public)")
+                playback.enterBackground()
+            case .active:
+                playback.enterForeground()
+            default:
+                break
+            }
+        }
         .task(id: "\(channel.id)@\(model.guide.clock.timeIntervalSince1970)") {
             await model.guide.load(for: channel)
         }
@@ -121,7 +138,11 @@ struct PlayerScreen: View {
             case .native:
                 VideoPlayerView(player: playback.player, onFullscreen: { isFullscreen ? exitFullscreen() : enterFullscreen() })
             case .vlc:
-                VLCVideoView(view: playback.vlcView)
+                if PlayerModel.vlcTapActive {
+                    VLCPictureView(sink: PlayerModel.vlcPicture)
+                } else {
+                    VLCVideoView(view: playback.vlcView)
+                }
                 if playback.state == .playing {
                     VLCControls(playback: playback)
                 }
@@ -342,8 +363,10 @@ struct VideoPlayerView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let controller = AVPlayerViewController()
         controller.player = player
-        controller.allowsPictureInPicturePlayback = false // PiP is out of scope (AGENTS.md).
-        controller.canStartPictureInPictureAutomaticallyFromInline = false
+        // Picture in Picture (owner decision 2026-12-19): leaving the app while
+        // a channel plays keeps it in a small floating window.
+        controller.allowsPictureInPicturePlayback = true
+        controller.canStartPictureInPictureAutomaticallyFromInline = true
         controller.entersFullScreenWhenPlaybackBegins = false
         controller.videoGravity = .resizeAspect
         controller.view.backgroundColor = .black
@@ -365,7 +388,7 @@ struct VideoPlayerView: UIViewControllerRepresentable {
 /// across 16-26) inside the player's view and replaces its action with the
 /// app's fullscreen. AVKit builds and rebuilds its controls lazily (and when
 /// they fade back in), so the view is looked at again every 0.4 s.
-final class FullscreenButtonRouter {
+final class FullscreenButtonRouter: NSObject, AVPlayerViewControllerDelegate {
     var onFullscreen: () -> Void = {}
     private weak var controller: AVPlayerViewController?
     private weak var routed: UIControl?
@@ -373,8 +396,31 @@ final class FullscreenButtonRouter {
 
     func attach(to controller: AVPlayerViewController) {
         self.controller = controller
+        controller.delegate = self
         poll?.invalidate()
         poll = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.route() }
+    }
+
+    // MARK: Picture in Picture
+
+    func playerViewControllerWillStartPictureInPicture(_ playerViewController: AVPlayerViewController) {
+        log.info("pip: starting")
+    }
+
+    func playerViewController(_ playerViewController: AVPlayerViewController,
+                              failedToStartPictureInPictureWithError error: Error) {
+        let error = error as NSError
+        log.info("pip: failed to start (\(error.domain, privacy: .public) \(error.code))")
+    }
+
+    func playerViewControllerDidStopPictureInPicture(_ playerViewController: AVPlayerViewController) {
+        log.info("pip: stopped")
+    }
+
+    /// Back from the floating window: the player screen is still there.
+    func playerViewController(_ playerViewController: AVPlayerViewController,
+                              restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(true)
     }
 
     func detach() {

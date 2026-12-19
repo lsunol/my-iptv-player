@@ -93,6 +93,8 @@ final class PlayerModel {
     var onMutedChange: ((Bool) -> Void)?
 
     @ObservationIgnored private var vlc: VLCMediaPlayer?
+    /// VLC's video track while the app is in the background (switched off then).
+    @ObservationIgnored private var vlcVideoTrackInBackground: Int32?
     @ObservationIgnored private let vlcEvents = VLCEvents()
     @ObservationIgnored private var attempts: [PlaybackAttempt] = []
     @ObservationIgnored private var attemptIndex = 0
@@ -182,6 +184,11 @@ final class PlayerModel {
     // MARK: Public API
 
     func start(url: String, title: String, isLive: Bool, muted: Bool) {
+        // An active playback session is what lets iOS offer Picture in Picture.
+        // Off the main thread: activating can block the UI.
+        DispatchQueue.global(qos: .userInitiated).async {
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
         self.title = title
         self.isLive = isLive
         self.muted = muted
@@ -192,7 +199,12 @@ final class PlayerModel {
                                          vlcNoData: ProviderQuirks.vlcNoData.contains(host))
         channelURL = url
         // A channel whose video AVPlayer could not show starts on VLC.
-        if ProviderQuirks.nativeNoVideo.contains(url), attempts.contains(where: { $0.engine == .vlc }) {
+        var vlcFirst = ProviderQuirks.nativeNoVideo.contains(url)
+        #if DEBUG
+        // Test hook: `-forceVLC YES` plays every channel on VLC first.
+        if UserDefaults.standard.bool(forKey: "forceVLC") { vlcFirst = true }
+        #endif
+        if vlcFirst, attempts.contains(where: { $0.engine == .vlc }) {
             attempts = attempts.filter { $0.engine == .vlc } + attempts.filter { $0.engine == .native }
         }
         // Already on AirPlay: only AVPlayer can send the video to the TV.
@@ -227,11 +239,63 @@ final class PlayerModel {
         generation += 1
         teardownEngines()
         dropRelay()
+        PlayerModel.vlcPicture.setAutomaticPictureInPicture(false)
         reachedPlaying = false
         isBuffering = false
         isReconnecting = false
         state = .idle
         UIApplication.shared.isIdleTimerDisabled = false
+    }
+
+    /// Leaving the app with VLC playing. With its pictures on our own layer
+    /// iOS floats them in Picture in Picture; nothing to do then. Otherwise
+    /// (PiP off in Settings, or VLC drawing itself, which stops in the
+    /// background and retries in a loop) the video track goes off and the
+    /// channel goes on as sound; coming back reopens it.
+    func enterBackground() {
+        guard engine == .vlc, vlc != nil else { return }
+        let delay: Double = PlayerModel.vlcTapActive ? 1.5 : 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, self.engine == .vlc, let vlc = self.vlc,
+                  UIApplication.shared.applicationState == .background,
+                  !PlayerModel.vlcPicture.isPictureInPictureActive,
+                  vlc.currentVideoTrackIndex != -1 else { return }
+            self.vlcVideoTrackInBackground = vlc.currentVideoTrackIndex
+            vlc.currentVideoTrackIndex = -1
+            log.info("background without picture in picture: vlc video off, sound on")
+        }
+    }
+
+    /// Back in the app. VLC's video was off (no PiP): it reopens, since its
+    /// video output does not come back by itself. Or PiP showed it: iOS may
+    /// have dropped the hardware decoder meanwhile (-12903), and pictures stop
+    /// with the sound going on; no new picture within a moment reopens too.
+    /// Movies and episodes go on from where they were.
+    func enterForeground() {
+        guard engine == .vlc, state != .idle else {
+            vlcVideoTrackInBackground = nil
+            return
+        }
+        if vlcVideoTrackInBackground != nil {
+            vlcVideoTrackInBackground = nil
+            reopenVLC(reason: "video was off")
+            return
+        }
+        guard PlayerModel.vlcTapActive else { return }
+        let generation = self.generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, self.generation == generation, self.engine == .vlc, self.state == .playing,
+                  !self.vlcPaused, PlayerModel.vlcPicture.secondsSinceLastPicture > 1.2 else { return }
+            self.reopenVLC(reason: "no picture after coming back")
+        }
+    }
+
+    private func reopenVLC(reason: String) {
+        log.info("foreground: reopening vlc (\(reason, privacy: .public))")
+        if !isLive, let position = currentPosition(), position > 1 { resumeAt = position }
+        reconnects = 0
+        playingSince = nil
+        begin(reconnecting: true)
     }
 
     func setMuted(_ muted: Bool) {
@@ -245,6 +309,7 @@ final class PlayerModel {
         if vlc.isPlaying {
             vlc.pause()
             vlcPaused = true
+            PlayerModel.vlcPicture.paused = true
             stopVLCClock()
         } else {
             // After the end of a file, libvlc's play starts it again.
@@ -255,6 +320,7 @@ final class PlayerModel {
             }
             vlc.play()
             vlcPaused = false
+            PlayerModel.vlcPicture.paused = false
         }
         lastProgress = Date()
     }
@@ -280,6 +346,7 @@ final class PlayerModel {
         }
         let attempt = attempts[attemptIndex]
         engine = attempt.engine
+        PlayerModel.vlcPicture.setAutomaticPictureInPicture(attempt.engine == .vlc && PlayerModel.vlcTapActive)
         isCompatibilityMode = attempt.engine == .vlc && attempts[..<attemptIndex].contains { $0.engine == .native }
         log.info("attempt \(self.attemptIndex + 1)/\(self.attempts.count) engine=\(String(describing: attempt.engine), privacy: .public) reconnect=\(reconnecting)")
         state = .loading
@@ -307,6 +374,7 @@ final class PlayerModel {
             player.replaceCurrentItem(with: nil)
         }
         releaseVLC()
+        vlcVideoTrackInBackground = nil
         vlcPaused = false
         vlcFinished = false
         vlcLengthMs = 0
@@ -742,6 +810,8 @@ final class PlayerModel {
         media.addOption(":http-user-agent=\(PlayerModel.coreMediaUserAgent)")
         vlc.media = media
         vlc.audio?.isMuted = muted
+        PlayerModel.vlcPicture.flush()
+        PlayerModel.vlcPicture.paused = false
         vlc.play()
     }
 
@@ -762,6 +832,14 @@ final class PlayerModel {
     /// so stopping on the main thread is safe.
     private static var sharedVLC: VLCMediaPlayer?
 
+    /// Where VLC's pictures go (see `VLCPictureSink`): a layer iOS can float
+    /// in Picture in Picture. Fed by `vlcTap`, installed once on `sharedVLC`.
+    static let vlcPicture = VLCPictureSink()
+    private static var vlcTap: VLCFrameTap?
+    /// False when VLC's internal handle could not be reached: VLC draws in
+    /// `vlcView` as before, without Picture in Picture.
+    private(set) static var vlcTapActive = false
+
     /// Detaches this model from the shared VLC player and stops it.
     private func releaseVLC() {
         guard let vlc else { return }
@@ -777,8 +855,25 @@ final class PlayerModel {
         _ = PlayerModel.vlcSetup
         let vlc = PlayerModel.sharedVLC ?? VLCMediaPlayer()
         PlayerModel.sharedVLC = vlc
-        vlc.drawable = vlcView
         vlc.delegate = vlcEvents
+        let tap = PlayerModel.vlcTap ?? {
+            let sink = PlayerModel.vlcPicture
+            let tap = VLCFrameTap { pixelBuffer in sink.enqueue(pixelBuffer) }
+            PlayerModel.vlcTap = tap
+            return tap
+        }()
+        // Every time, and never with a drawable: assigning VLC's drawable
+        // resets libVLC's video output to its OpenGL view, which undid the
+        // tap on the second channel (black picture, "video output creation
+        // failed").
+        PlayerModel.vlcTapActive = tap.attach(toPlayer: vlc)
+        if !PlayerModel.vlcTapActive { vlc.drawable = vlcView }
+        log.info("vlc pictures: \(PlayerModel.vlcTapActive ? "own layer, picture in picture" : "vlc view", privacy: .public)")
+        // The floating window's play/pause drives this player.
+        PlayerModel.vlcPicture.setPlaying = { [weak self] playing in
+            guard let self, self.engine == .vlc, self.vlcPaused == playing else { return }
+            self.vlcTogglePause()
+        }
         self.vlc = vlc
         return vlc
     }

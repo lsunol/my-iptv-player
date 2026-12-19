@@ -340,29 +340,42 @@ private struct ControlsRow: View {
 /// the provider's order. Tapping a folder filters the list to that group.
 private struct GroupFolderList: View {
     @Environment(AppModel.self) private var model
+    /// Row id of "All channels" (a control character cannot be a group name).
+    private static let allChannelsId = "\u{1}all"
 
     var body: some View {
-        List {
-            Button {
-                model.showAllChannels = true
-            } label: {
-                FolderRow(title: L("ios_folders_all_channels"), count: model.count(model.tab),
-                          systemImage: "square.stack.fill")
-            }
-            ForEach(model.folders, id: \.name) { folder in
+        ScrollViewReader { proxy in
+            List {
                 Button {
-                    model.group = folder.name
+                    model.folderAnchor[model.tab] = Self.allChannelsId
+                    model.showAllChannels = true
                 } label: {
-                    FolderRow(title: groupLabel(folder.name), count: folder.count,
-                              systemImage: folder.name == ungroupedGroup ? "questionmark.folder" : "folder")
+                    FolderRow(title: L("ios_folders_all_channels"), count: model.count(model.tab),
+                              systemImage: "square.stack.fill")
                 }
+                .id(Self.allChannelsId)
+                ForEach(model.folders, id: \.name) { folder in
+                    Button {
+                        model.folderAnchor[model.tab] = folder.name
+                        model.group = folder.name
+                    } label: {
+                        FolderRow(title: groupLabel(folder.name), count: folder.count,
+                                  systemImage: folder.name == ungroupedGroup ? "questionmark.folder" : "folder")
+                    }
+                }
+                .listRowBackground(Theme.background)
+                .listRowSeparatorTint(Theme.outline.opacity(0.5))
             }
-            .listRowBackground(Theme.background)
-            .listRowSeparatorTint(Theme.outline.opacity(0.5))
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.immediately)
+            .onAppear {
+                // Back from a folder: the list is built again, so it is put
+                // back where that folder was instead of at the top.
+                guard let anchor = model.folderAnchor[model.tab] else { return }
+                DispatchQueue.main.async { proxy.scrollTo(anchor, anchor: .center) }
+            }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(.immediately)
     }
 }
 
@@ -404,14 +417,23 @@ private struct ChannelList: View {
         if model.visibleChannels.isEmpty {
             emptyState
         } else {
-            List(model.visibleChannels) { channel in
-                ChannelRow(channel: channel)
-                    .listRowBackground(Theme.background)
-                    .listRowSeparatorTint(Theme.outline.opacity(0.5))
+            ScrollViewReader { proxy in
+                List(model.visibleChannels) { channel in
+                    ChannelRow(channel: channel)
+                        .listRowBackground(Theme.background)
+                        .listRowSeparatorTint(Theme.outline.opacity(0.5))
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollDismissesKeyboard(.immediately)
+                .onAppear {
+                    // Back from the player (or into this folder again): the
+                    // channel last opened is put back in view.
+                    guard let anchor = model.channelAnchor,
+                          model.visibleChannels.contains(where: { $0.id == anchor }) else { return }
+                    DispatchQueue.main.async { proxy.scrollTo(anchor, anchor: .center) }
+                }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollDismissesKeyboard(.immediately)
         }
     }
 

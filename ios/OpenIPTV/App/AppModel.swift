@@ -84,6 +84,10 @@ final class AppModel {
     var notice: String?
     /// The live channel last opened from the active list, to resume it.
     var lastChannel: Channel?
+    /// Where each list was left: the folder last opened per tab and the
+    /// channel last opened. Coming back scrolls to them instead of the top.
+    @ObservationIgnored var folderAnchor: [BrowseTab: String] = [:]
+    @ObservationIgnored var channelAnchor: String?
 
     var catalog: VodCatalog? { catalogIndex?.catalog }
 
@@ -265,6 +269,8 @@ final class AppModel {
         let generation = loadGeneration
         playlist = nil
         lastChannel = nil
+        folderAnchor = [:]
+        channelAnchor = nil
         catalogIndex = nil
         catalogWarning = nil
         loadError = nil
