@@ -38,6 +38,8 @@ class SettingsStore(private val context: Context) {
     private val playerMutedKey = booleanPreferencesKey("v1_player_muted")
     private val movieHintSeenKey = booleanPreferencesKey("v1_movie_detail_hint_seen")
 
+    private fun lastChannelKey(listId: String) = stringPreferencesKey("v1_last_channel_$listId")
+
     private fun sortKey(listId: String, tab: SourceType) =
         stringPreferencesKey("v1_sort_${listId}_${tab.name}")
 
@@ -100,7 +102,18 @@ class SettingsStore(private val context: Context) {
         }
     }
 
-    /** Forgets a list's saved sort and language (its URL changed, or it was deleted). */
+    /** The live channel last opened from one list. */
+    suspend fun lastChannelId(listId: String): String? =
+        context.dataStore.data.first()[lastChannelKey(listId)]
+
+    suspend fun setLastChannelId(listId: String, channelId: String?) {
+        context.dataStore.edit { prefs ->
+            if (channelId == null) prefs.remove(lastChannelKey(listId))
+            else prefs[lastChannelKey(listId)] = channelId
+        }
+    }
+
+    /** Forgets controls and resume state (the list URL changed, or it was deleted). */
     suspend fun clearCatalogControls(listId: String) {
         context.dataStore.edit { prefs -> removeCatalogControls(prefs, listId) }
     }
@@ -112,6 +125,7 @@ class SettingsStore(private val context: Context) {
         prefs.remove(sortKey(listId, SourceType.MOVIE))
         prefs.remove(sortKey(listId, SourceType.SERIES))
         prefs.remove(languageKey(listId))
+        prefs.remove(lastChannelKey(listId))
     }
 
     /** Whether the one-time "long-press for details" hint has been dismissed or used. */

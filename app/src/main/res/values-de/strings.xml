@@ -35,6 +35,7 @@
     <string name="add_favorite">Zu Favoriten hinzufügen</string>
     <string name="remove_favorite">Aus Favoriten entfernen</string>
     <string name="favorites_count">%1$s Favoriten</string>
+    <string name="continue_watching">Weiterschauen</string>
 
     <!-- Xtream catalogue: poster grid and series detail -->
     <string name="items_count">%1$s Titel</string>

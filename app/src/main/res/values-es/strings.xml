@@ -36,6 +36,7 @@
     <string name="add_favorite">Añadir a favoritos</string>
     <string name="remove_favorite">Quitar de favoritos</string>
     <string name="favorites_count">%1$s favoritos</string>
+    <string name="continue_watching">Seguir viendo</string>
 
     <!-- Catálogo Xtream: rejilla de carteles y detalle de series -->
     <string name="items_count">%1$s títulos</string>

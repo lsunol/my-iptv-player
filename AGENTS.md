@@ -102,6 +102,7 @@ In scope:
   with an explicit "search all" toggle.
 - Group filter (e.g. `ES - FUTBOL`, `ESPAÑA - Drama`).
 - Per-category favorites (Live/Movies/Series/All), persisted on-device.
+- Per-list **Continue watching** shortcut for the last opened live channel, shown only above the Live/All lists while not searching; cleared if the list is edited to another source or deleted, and hidden if the provider removed the channel. Explicitly ported from iOS in 2026-12-13 without adding the iOS animated splash.
 - Provider-supplied `tvg-logo` images with a generated initial fallback. No brand
   logos are bundled in the APK or repository.
 - Playback with Media3 ExoPlayer (HLS `.m3u8` and MPEG-TS `.ts`).

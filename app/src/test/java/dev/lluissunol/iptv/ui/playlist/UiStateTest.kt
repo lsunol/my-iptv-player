@@ -10,6 +10,7 @@ import dev.lluissunol.iptv.data.model.VodCategory
 import dev.lluissunol.iptv.data.model.VodItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -142,5 +143,24 @@ class UiStateTest {
     fun layoutDefaultsToTheGridAndIsPartOfTheState() {
         assertEquals(VodLayout.GRID, UiState().vodLayout)
         assertEquals(VodLayout.LIST, state(SourceType.MOVIE).copy(vodLayout = VodLayout.LIST).vodLayout)
+    }
+
+    @Test
+    fun continueWatchingShowsOnlyWhileBrowsingLiveOrAll() {
+        assertTrue(state(SourceType.LIVE).copy(lastChannel = channel).canShowContinueWatching)
+        assertTrue(state(null).copy(lastChannel = channel).canShowContinueWatching)
+        assertFalse(state(SourceType.MOVIE).copy(lastChannel = channel).canShowContinueWatching)
+        assertFalse(state(SourceType.LIVE).copy(lastChannel = channel, query = "news").canShowContinueWatching)
+        assertFalse(state(SourceType.LIVE).copy(lastChannel = channel, searchActive = true).canShowContinueWatching)
+        assertFalse(state(SourceType.LIVE).copy(lastChannel = channel.copy(sourceType = SourceType.MOVIE)).canShowContinueWatching)
+        assertFalse(state(SourceType.LIVE).canShowContinueWatching)
+    }
+
+    @Test
+    fun continueWatchingResolvesOnlyAnExistingLiveChannel() {
+        assertEquals(channel, resolveLastChannel(listOf(channel), channel.id))
+        assertNull(resolveLastChannel(listOf(channel), "missing"))
+        assertNull(resolveLastChannel(listOf(channel.copy(sourceType = SourceType.MOVIE)), channel.id))
+        assertNull(resolveLastChannel(listOf(channel), null))
     }
 }

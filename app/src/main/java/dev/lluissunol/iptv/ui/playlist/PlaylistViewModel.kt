@@ -143,6 +143,8 @@ data class UiState(
     val parsedEntries: Int = 0,
     val lastUpdated: Long? = null,
     val error: UiText? = null,
+    /** Last live channel opened from the active list, if it still exists there. */
+    val lastChannel: Channel? = null,
     val selectedChannel: Channel? = null,
     val showFavorites: Boolean = false,
     val favoriteKeys: Set<String> = emptySet(),
@@ -292,6 +294,11 @@ data class UiState(
 
     val contentIsEmpty: Boolean get() = displayedCount == 0
 
+    /** Resume shortcut is available only while browsing the Live/All channel list. */
+    val canShowContinueWatching: Boolean
+        get() = lastChannel?.sourceType == SourceType.LIVE &&
+            !searchMode && (tab == SourceType.LIVE || tab == null)
+
     /**
      * Count shown by the tab pill: the catalogue size on Movies/Series when the
      * API catalogue drives the tab, the parsed M3U count otherwise. Keeping the
@@ -311,6 +318,12 @@ internal fun TabIndex?.validLanguage(language: LanguageOption?): LanguageOption?
 
 internal fun TabIndex?.validGenre(key: String?): String? =
     key?.takeIf { k -> this?.genres?.options?.any { it.key == k } == true }
+
+/** Resolves the stored resume id without ever offering a VOD item as a live channel. */
+internal fun resolveLastChannel(channels: List<Channel>, id: String?): Channel? =
+    id?.let { stored ->
+        channels.firstOrNull { it.id == stored && it.sourceType == SourceType.LIVE }
+    }
 
 /** Everything the catalogue/channel filter reads; compared by identity for the big parts. */
 private class FilterInput(
@@ -523,6 +536,7 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
                 movieInfoLoading = false,
                 movieInfoError = null,
                 catalogWarning = null,
+                lastChannel = null,
                 filteredChannels = emptyList(),
                 filteredMovies = emptyList(),
                 filteredSeries = emptyList(),
@@ -792,6 +806,7 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
                     filteredChannels = if (wasActive) emptyList() else current.filteredChannels,
                     selectedSeries = if (wasActive) null else current.selectedSeries,
                     selectedMovie = if (wasActive) null else current.selectedMovie,
+                    lastChannel = if (wasActive) null else current.lastChannel,
                     selectedChannel = null,
                     error = null
                 )
@@ -1137,7 +1152,18 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun play(channel: Channel) {
-        _state.update { it.copy(selectedChannel = channel) }
+        val listId = _state.value.activeListId
+        _state.update {
+            it.copy(
+                selectedChannel = channel,
+                lastChannel = if (channel.sourceType == SourceType.LIVE) channel else it.lastChannel
+            )
+        }
+        if (channel.sourceType == SourceType.LIVE && listId != null) {
+            viewModelScope.launch {
+                runCatching { settings.setLastChannelId(listId, channel.id) }
+            }
+        }
     }
 
     fun closePlayer() {
@@ -1469,6 +1495,10 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
             minRating7 = ratingOn
         )
         val result = withContext(Dispatchers.Default) { filter(input) }
+        val lastChannelId = runCatching { settings.lastChannelId(list.id) }.getOrNull()
+        val lastChannel = withContext(Dispatchers.Default) {
+            resolveLastChannel(playlist.channels, lastChannelId)
+        }
         val signature = input.signature()
         val bumpView = signature != lastViewSignature
         lastViewSignature = signature
@@ -1492,6 +1522,7 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
                     controlsReset = controlsReset,
                     catalogViewVersion = current.catalogViewVersion + if (bumpView) 1 else 0,
                     catalogWarning = catalogWarning,
+                    lastChannel = lastChannel,
                     filteredChannels = result.channels,
                     filteredMovies = result.movies,
                     filteredSeries = result.series,

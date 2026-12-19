@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -507,6 +508,12 @@ private fun PlaylistContent(
                 actionEnabled = notice.kind == CatalogNoticeKind.ACTION_DISMISS || !state.isLoading
             )
         }
+
+        state.lastChannel
+            ?.takeIf { state.canShowContinueWatching }
+            ?.let { channel ->
+                ContinueWatchingRow(channel = channel, onClick = { onPlay(channel) })
+            }
 
         val posterGrid = state.isCatalogTab && state.vodLayout == VodLayout.GRID
         // A new catalogue view (sort, language, genre, rating or category) scrolls
@@ -1070,6 +1077,45 @@ private fun EmptyState(
             )
             if (remedy != null) {
                 TextButton(onClick = remedy.second) { Text(remedy.first) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueWatchingRow(channel: Channel, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.continue_watching),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = cleanChannelName(channel.name),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

@@ -186,7 +186,7 @@ listed here so neither app drifts silently; porting one is an explicit decision.
 | AirPlay (with local relay) | no | yes |
 | EPG Now/Next (Xtream `get_short_epg`, XMLTV `url-tvg`) | no | yes |
 | Channel groups as folders | no (group pills) | yes |
-| "Continue watching" shortcut | no | yes |
+| "Continue watching" shortcut | yes | yes |
 | VLC fallback for streams the native player refuses | no | yes |
 | Texts | source (`strings.xml`) | generated; 5 keys behind on 2026-12-13 |
 
