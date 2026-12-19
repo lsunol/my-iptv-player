@@ -140,7 +140,9 @@ fun OpenTvApp(viewModel: PlaylistViewModel = viewModel()) {
                 onFormServerChange = viewModel::setFormServer,
                 onFormUsernameChange = viewModel::setFormUsername,
                 onFormPasswordChange = viewModel::setFormPassword,
-                onFormSubmit = viewModel::submitForm
+                onFormSubmit = viewModel::submitForm,
+                onSendListToTv = viewModel::sendListToTv,
+                onDismissListSend = viewModel::dismissListSend
             )
             state.screen == Screen.STARTING -> StartingScreen()
             else -> PlaylistScreen(

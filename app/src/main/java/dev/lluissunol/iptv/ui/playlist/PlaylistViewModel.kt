@@ -42,6 +42,8 @@ import dev.lluissunol.iptv.data.model.buildXtreamUrl
 import dev.lluissunol.iptv.data.model.looksLikeFullXtreamUrl
 import dev.lluissunol.iptv.data.model.toChannel
 import dev.lluissunol.iptv.data.userMessage
+import dev.lluissunol.iptv.player.tizen.SourceSendPhase
+import dev.lluissunol.iptv.player.tizen.TizenTarget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -103,11 +105,26 @@ data class ListFormState(
     val isNew: Boolean get() = listId == null
 }
 
+/** Steps of "send this list to the TV" shown by the lists screen. */
+enum class ListSendStep { SENDING, CONFIRM_ON_TV, ADDED, UPDATED, DECLINED, FAILED }
+
+/** Progress of sending a saved list to the Open IPTV app on a Samsung TV. Never holds credentials. */
+data class ListSendUi(
+    val listName: String,
+    val tvName: String,
+    val step: ListSendStep,
+    val error: UiText? = null
+) {
+    val finished: Boolean get() = step != ListSendStep.SENDING && step != ListSendStep.CONFIRM_ON_TV
+}
+
 data class UiState(
     val screen: Screen = Screen.STARTING,
     val lists: List<PlaylistConfig> = emptyList(),
     val activeListId: String? = null,
     val form: ListFormState? = null,
+    /** "Send this list to the TV" in progress or its result; null when the dialog is closed. */
+    val listSend: ListSendUi? = null,
     val playlist: Playlist? = null,
     /** Merged Xtream catalogue (movies/series/categories), null for plain M3U. */
     val catalog: VodCatalog? = null,
@@ -631,6 +648,37 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
                 )
             )
         }
+    }
+
+    private var listSendJob: Job? = null
+
+    /**
+     * Sends the SAVED list [listId] (not unsaved form edits) to the Open IPTV app on the
+     * Samsung TV at [tvIp]; the TV asks for confirmation with OK (contract section 2b).
+     */
+    fun sendListToTv(listId: String, tvIp: String, tvName: String) {
+        val list = _state.value.lists.firstOrNull { it.id == listId } ?: return
+        listSendJob?.cancel()
+        _state.update { it.copy(listSend = ListSendUi(list.name, tvName, ListSendStep.SENDING)) }
+        listSendJob = viewModelScope.launch {
+            app.tizenSourceSender.send(TizenTarget(tvIp, tvName), list) { phase ->
+                val next = when (phase) {
+                    SourceSendPhase.Connecting -> ListSendStep.SENDING to null
+                    SourceSendPhase.ConfirmOnTv -> ListSendStep.CONFIRM_ON_TV to null
+                    is SourceSendPhase.Done -> (if (phase.updated) ListSendStep.UPDATED else ListSendStep.ADDED) to null
+                    SourceSendPhase.Declined -> ListSendStep.DECLINED to null
+                    is SourceSendPhase.Failed -> ListSendStep.FAILED to phase.message
+                }
+                _state.update { s -> s.listSend?.let { s.copy(listSend = it.copy(step = next.first, error = next.second)) } ?: s }
+            }
+        }
+    }
+
+    /** Closes the send dialog; an unfinished send is abandoned (the TV dialog stays until answered there). */
+    fun dismissListSend() {
+        listSendJob?.cancel()
+        listSendJob = null
+        _state.update { it.copy(listSend = null) }
     }
 
     /**

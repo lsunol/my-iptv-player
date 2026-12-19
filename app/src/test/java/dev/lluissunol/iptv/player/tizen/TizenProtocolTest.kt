@@ -81,7 +81,7 @@ class TizenProtocolTest {
             TizenEvent.Status("x1", "error", "NETWORK"),
             TizenProtocol.parseEvent("""{"event":"cast.status","data":{"id":"x1","state":"error","code":"NETWORK"}}""")
         )
-        assertEquals(TizenEvent.Ready, TizenProtocol.parseEvent("""{"event":"cast.ready","data":"{\"v\":1}"}"""))
+        assertEquals(TizenEvent.Ready(), TizenProtocol.parseEvent("""{"event":"cast.ready","data":"{\"v\":1}"}"""))
         assertEquals(TizenEvent.Connect(false), TizenProtocol.parseEvent("""{"event":"ms.channel.connect","data":{}}"""))
         assertEquals(
             TizenEvent.Connect(true),

@@ -307,7 +307,7 @@ internal class TizenSession(
                         val ev = next(ch)
                         when (ev) {
                             is TizenEvent.Connect -> { ready = ready || ev.hostPresent; return@withTimeoutOrNull }
-                            TizenEvent.Ready -> { ready = true; return@withTimeoutOrNull }
+                            is TizenEvent.Ready -> { ready = true; return@withTimeoutOrNull }
                             TizenEvent.Unauthorized, TizenEvent.Closed -> { ok = false; return@withTimeoutOrNull }
                             else -> Unit
                         }
@@ -360,7 +360,7 @@ internal class TizenSession(
             while (true) {
                 val ev = next(ch)
                 if (ev == TizenEvent.Closed) return@withTimeoutOrNull false
-                if (ev == TizenEvent.Ready) return@withTimeoutOrNull true
+                if (ev is TizenEvent.Ready) return@withTimeoutOrNull true
             }
             @Suppress("UNREACHABLE_CODE") false
         } == true
@@ -381,7 +381,7 @@ internal class TizenSession(
                 }
                 if (ev == TizenEvent.Closed) break
                 result = outcomeOf(ev, id)
-                if (result == null && ev == TizenEvent.Ready && !played) {
+                if (result == null && ev is TizenEvent.Ready && !played) {
                     played = true
                     DlnaLog.info("tizen send: ready after launch, cast.play")
                     ch.send(TizenProtocol.play(payload))

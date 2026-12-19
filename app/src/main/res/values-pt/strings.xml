@@ -343,6 +343,23 @@
     <string name="tizen_error_network">O televisor perdeu a ligação à emissão (%1$s). Verifique a rede do televisor e tente novamente.</string>
     <string name="tizen_error_generic">A app IPTV do televisor reportou um erro (%1$s). Tente novamente ou veja-a no telemóvel.</string>
     <string name="tizen_release_hint">Prima Voltar no comando do televisor para libertar o canal</string>
+    <string name="tizen_source_button">Enviar esta lista para o televisor</string>
+    <string name="tizen_source_title">Enviar lista para o televisor</string>
+    <string name="tizen_source_hint">Escolha o televisor com a app IPTV. A lista, com a palavra-passe, viaja pela sua rede Wi-Fi e o televisor pede-lhe para confirmar com OK.</string>
+    <string name="tizen_source_none">Não foi encontrado nenhum televisor Samsung com a app IPTV. Verifique se está ligado e na mesma rede Wi-Fi que este telemóvel e procure novamente.</string>
+    <string name="tizen_source_sending">A enviar «%1$s» para %2$s…</string>
+    <string name="tizen_source_confirm">Prima OK no comando de %1$s para adicionar a lista.</string>
+    <string name="tizen_source_added">«%1$s» foi adicionada no televisor e já é a sua lista ativa.</string>
+    <string name="tizen_source_updated">«%1$s» foi atualizada no televisor e já é a sua lista ativa.</string>
+    <string name="tizen_source_declined">A lista não foi adicionada: foi cancelada no televisor.</string>
+    <string name="tizen_source_close">Fechar</string>
+    <string name="tizen_source_error_incomplete">Esta lista está incompleta. Preencha-a e guarde-a antes de a enviar para o televisor.</string>
+    <string name="tizen_source_error_unsupported">A app IPTV do televisor ainda não consegue receber listas. Atualize-a no televisor e tente novamente.</string>
+    <string name="tizen_source_error_no_answer">Ninguém confirmou no televisor. Envie a lista novamente e prima OK no comando.</string>
+    <string name="tizen_source_error_busy">O televisor já está a perguntar por outra lista. Responda no televisor e tente novamente.</string>
+    <string name="tizen_source_error_auth">O televisor não conseguiu iniciar sessão no fornecedor com estes dados (%1$s). Verifique-os no telemóvel e envie novamente.</string>
+    <string name="tizen_source_error_network">O televisor não conseguiu contactar o fornecedor (%1$s). Verifique o endereço e a ligação do televisor e tente novamente.</string>
+    <string name="tizen_source_error_list">O televisor transferiu a lista mas não a conseguiu usar (%1$s).</string>
 
     <!-- TV destination (1.4.0) -->
     <string name="tv_sending_to">A enviar para %1$s</string>

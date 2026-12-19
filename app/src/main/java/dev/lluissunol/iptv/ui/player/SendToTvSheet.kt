@@ -142,7 +142,9 @@ internal fun SendToTvSheet(
     onSelect: (TvEntry, TvProtocol) -> Unit,
     onSelectTizen: (TizenTarget) -> Unit,
     onStopSending: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Only Samsung TVs with the Open IPTV app (sending a list, contract section 2b). */
+    appOnly: Boolean = false
 ) {
     val browse = channelUrl == null
     val kind = remember(channelUrl) { channelUrl?.let { dev.lluissunol.iptv.player.dlna.DlnaMedia.classify(it) } }
@@ -196,7 +198,9 @@ internal fun SendToTvSheet(
     ) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(
-                if (onTv && activeName != null) {
+                if (appOnly) {
+                    stringResource(R.string.tizen_source_title)
+                } else if (onTv && activeName != null) {
                     stringResource(R.string.tv_sending_to, activeName)
                 } else {
                     stringResource(R.string.send_to_tv)
@@ -221,7 +225,7 @@ internal fun SendToTvSheet(
                 )
             } else if (browse && permission == PERM_OK) {
                 Text(
-                    stringResource(R.string.send_to_tv_browse_hint),
+                    stringResource(if (appOnly) R.string.tizen_source_hint else R.string.send_to_tv_browse_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -261,17 +265,19 @@ internal fun SendToTvSheet(
             }
 
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                items(entries, key = { it.key }) { entry ->
-                    TvRow(entry, kind, preferDlna, browse, onSelect)
+                if (!appOnly) {
+                    items(entries, key = { it.key }) { entry ->
+                        TvRow(entry, kind, preferDlna, browse, onSelect)
+                    }
                 }
                 items(tizenTargets, key = { "tizen:" + it.ip }) { target ->
                     TizenRow(target, onSelectTizen)
                 }
             }
 
-            if (permission == PERM_OK && !permissionFailure && !searching && entries.isEmpty() && tizenTargets.isEmpty()) {
+            if (permission == PERM_OK && !permissionFailure && !searching && (appOnly || entries.isEmpty()) && tizenTargets.isEmpty()) {
                 Text(
-                    text = (error?.asString()) ?: stringResource(R.string.send_to_tv_none),
+                    text = (error?.asString()) ?: stringResource(if (appOnly) R.string.tizen_source_none else R.string.send_to_tv_none),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

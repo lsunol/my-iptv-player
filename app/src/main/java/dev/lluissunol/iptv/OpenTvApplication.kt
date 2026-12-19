@@ -16,6 +16,7 @@ import dev.lluissunol.iptv.player.dlna.SsdpDiscovery
 import dev.lluissunol.iptv.player.tizen.TizenClients
 import dev.lluissunol.iptv.player.tizen.TizenHttpClient
 import dev.lluissunol.iptv.player.tizen.TizenSession
+import dev.lluissunol.iptv.player.tizen.TizenSourceSender
 import dev.lluissunol.iptv.player.tizen.TizenWsConnector
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -54,9 +55,15 @@ class OpenTvApplication : Application(), ImageLoaderFactory {
     }
 
     /** App-wide session towards the Open IPTV app on a Samsung TV (provisional, unverified). */
+    private val tizenClients: TizenClients by lazy { TizenClients(AndroidLanNetworks(this)) }
+
     internal val tizenSession: TizenSession by lazy {
-        val clients = TizenClients(AndroidLanNetworks(this))
-        TizenSession(TizenHttpClient(clients), TizenWsConnector(clients))
+        TizenSession(TizenHttpClient(tizenClients), TizenWsConnector(tizenClients))
+    }
+
+    /** "Send this list to the TV" (Open IPTV app on a Samsung TV, contract section 2b). */
+    internal val tizenSourceSender: TizenSourceSender by lazy {
+        TizenSourceSender(TizenHttpClient(tizenClients), TizenWsConnector(tizenClients))
     }
 
     /**

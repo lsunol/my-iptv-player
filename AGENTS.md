@@ -196,6 +196,24 @@ In scope:
   the TV (ws, app already open): connect, hello->ready, play->ack+playing.
   Not verified: the cold-launch POST with the app closed (body reaching the app),
   wss acceptance.
+- **Send a saved list to the Samsung TV app** (explicit scope decision 2026-12-19,
+  owner request; extends the TV app target, same channel and LAN rules): the
+  edit-list form of a saved list has "Send this list to the TV", which opens the
+  "Send to TV" sheet filtered to Samsung TVs with the Open IPTV app
+  (`SendToTvSheet(appOnly = true)`). `TizenSourceSender` opens its own channel
+  connection (separate from playback), sends `cast.hello`, launches the app with
+  a `POST` whose body is `{}` if it is not on the channel (the credentials never
+  go in the launch body), then sends `cast.source` (contract section 2b:
+  `{v,id,type:"m3u",name,url}` or `{v,id,type:"xtream",name,server,username,password}`)
+  addressed to the TV app's client id (`from` of its `cast.ready`), once more as
+  `broadcast` if that gets no ack. `cast.ack` means the TV shows a confirmation;
+  the user presses OK on the remote and the TV checks the connection, saves the
+  list as its active source and answers `cast.source.status`
+  (`added`/`updated`/`declined`/`error`+code), waited for up to 2 min. One list
+  per send. A TV app without this feature ignores `cast.source` (no ack) and the
+  phone asks to update it. The saved list is sent, never unsaved form edits. Logs
+  carry codes only. The credentials travel over the LAN, in clear over `ws://`,
+  like the channel URLs already do. Not verified on a real TV yet.
 - Rotation must not recreate the Activity or reconnect the player.
 - A release-signed APK published on GitHub Releases, plus a debug APK for
   development with `adb install`.

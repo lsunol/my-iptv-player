@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -42,6 +43,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -75,6 +78,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.lluissunol.iptv.R
+import dev.lluissunol.iptv.OpenTvApplication
+import dev.lluissunol.iptv.i18n.asString
+import dev.lluissunol.iptv.ui.player.SendToTvSheet
+import dev.lluissunol.iptv.ui.playlist.ListSendStep
+import dev.lluissunol.iptv.ui.playlist.ListSendUi
 import dev.lluissunol.iptv.ui.playlist.canReturnToActiveList
 import dev.lluissunol.iptv.data.model.PlaylistConfig
 import dev.lluissunol.iptv.data.model.PlaylistKind
@@ -105,8 +113,12 @@ fun ListsScreen(
     onFormServerChange: (String) -> Unit,
     onFormUsernameChange: (String) -> Unit,
     onFormPasswordChange: (String) -> Unit,
-    onFormSubmit: () -> Unit
+    onFormSubmit: () -> Unit,
+    onSendListToTv: (listId: String, tvIp: String, tvName: String) -> Unit = { _, _, _ -> },
+    onDismissListSend: () -> Unit = {}
 ) {
+    // List whose TV picker is open ("send this list to the TV").
+    var pickTvFor by rememberSaveable { mutableStateOf<String?>(null) }
     val form = state.form
     if (form != null) {
         ListForm(
@@ -120,7 +132,8 @@ fun ListsScreen(
             onUsernameChange = onFormUsernameChange,
             onPasswordChange = onFormPasswordChange,
             onSubmit = onFormSubmit,
-            onDelete = { form.listId?.let(onDeleteList) }
+            onDelete = { form.listId?.let(onDeleteList) },
+            onSendToTv = { pickTvFor = form.listId }
         )
     } else {
         ListsContent(
@@ -131,6 +144,60 @@ fun ListsScreen(
             onEditList = onEditList
         )
     }
+
+    pickTvFor?.let { listId ->
+        val app = LocalContext.current.applicationContext as OpenTvApplication
+        SendToTvSheet(
+            dlna = app.dlnaSession,
+            tizen = app.tizenSession,
+            channelUrl = null,
+            onTv = false,
+            preferDlna = false,
+            onSelect = { _, _ -> },
+            onSelectTizen = { target ->
+                pickTvFor = null
+                onSendListToTv(listId, target.ip, target.name)
+            },
+            onStopSending = {},
+            onDismiss = { pickTvFor = null },
+            appOnly = true
+        )
+    }
+    state.listSend?.let { ListSendDialog(it, onDismissListSend) }
+}
+
+/** Progress and result of "send this list to the TV". Never shows credentials. */
+@Composable
+private fun ListSendDialog(send: ListSendUi, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = { if (send.finished) onDismiss() },
+        icon = { Icon(Icons.Default.Cast, contentDescription = null) },
+        title = { Text(stringResource(R.string.tizen_source_title)) },
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!send.finished) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(
+                    when (send.step) {
+                        ListSendStep.SENDING -> stringResource(R.string.tizen_source_sending, send.listName, send.tvName)
+                        ListSendStep.CONFIRM_ON_TV -> stringResource(R.string.tizen_source_confirm, send.tvName)
+                        ListSendStep.ADDED -> stringResource(R.string.tizen_source_added, send.listName)
+                        ListSendStep.UPDATED -> stringResource(R.string.tizen_source_updated, send.listName)
+                        ListSendStep.DECLINED -> stringResource(R.string.tizen_source_declined)
+                        ListSendStep.FAILED -> send.error?.asString() ?: stringResource(R.string.tizen_error_no_ack)
+                    },
+                    color = if (send.step == ListSendStep.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(if (send.finished) R.string.tizen_source_close else R.string.cancel))
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -329,7 +396,8 @@ private fun ListForm(
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onSendToTv: () -> Unit
 ) {
     var revealUrl by rememberSaveable { mutableStateOf(false) }
     var revealPassword by rememberSaveable { mutableStateOf(false) }
@@ -561,6 +629,15 @@ private fun ListForm(
             }
 
             if (!form.isNew) {
+                OutlinedButton(
+                    onClick = onSendToTv,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Default.Cast, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.tizen_source_button))
+                }
                 TextButton(
                     onClick = { confirmDelete = true },
                     modifier = Modifier.align(Alignment.CenterHorizontally)

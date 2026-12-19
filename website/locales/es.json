@@ -94,7 +94,7 @@
   "plat_android": "Android",
   "plat_samsung": "Samsung TV",
   "plat_soon": "Más por venir…",
-  "sam_lead": "La app Open IPTV para televisores Samsung (2021 y posteriores, Tizen 6.0) reproduce tus listas con el mando y recibe los canales que envías desde la app Android.",
+  "sam_lead": "La app Open IPTV para televisores Samsung (2021 y posteriores, Tizen 6.0) reproduce tus listas con el mando y recibe los canales que envías desde la app Android. También puedes enviarle una lista desde la app Android (dirección M3U o cuenta Xtream): la confirmas con OK en el mando, sin teclear direcciones ni contraseñas.",
   "sam_h": "Pídele a tu IA que la instale",
   "sam_p": "Un televisor Samsung solo acepta apps firmadas con un certificado de desarrollador, así que no hay archivo que descargar. Deja que lo haga tu asistente de IA: ejecuta los comandos y solo te pide las pocas cosas que solo puedes hacer tú.",
   "copy_btn": "Copiar",

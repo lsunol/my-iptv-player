@@ -94,7 +94,7 @@
   "plat_android": "Android",
   "plat_samsung": "Samsung TV",
   "plat_soon": "Més per venir…",
-  "sam_lead": "L'app Open IPTV per a televisors Samsung (2021 i posteriors, Tizen 6.0) reprodueix les teves llistes amb el comandament i rep els canals que envies des de l'app Android.",
+  "sam_lead": "L'app Open IPTV per a televisors Samsung (2021 i posteriors, Tizen 6.0) reprodueix les teves llistes amb el comandament i rep els canals que envies des de l'app Android. També li pots enviar una llista des de l'app Android (adreça M3U o compte Xtream): la confirmes amb OK al comandament, sense teclejar adreces ni contrasenyes.",
   "sam_h": "Demana a la teva IA que la instal·li",
   "sam_p": "Un televisor Samsung només accepta apps signades amb un certificat de desenvolupador, així que no hi ha cap fitxer per descarregar. Deixa que ho faci el teu assistent d'IA: executa les ordres i només et demana les poques coses que només pots fer tu.",
   "copy_btn": "Copia",

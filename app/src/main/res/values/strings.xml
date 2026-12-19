@@ -357,6 +357,23 @@
     <string name="tizen_error_network">The TV lost the connection to the stream (%1$s). Check the TV’s network and try again.</string>
     <string name="tizen_error_generic">The IPTV app on the TV reported an error (%1$s). Try again or watch it on the phone.</string>
     <string name="tizen_release_hint">Press Back on the TV remote to release the channel on the TV</string>
+    <string name="tizen_source_button">Send this list to the TV</string>
+    <string name="tizen_source_title">Send list to TV</string>
+    <string name="tizen_source_hint">Choose the TV with the IPTV app. The list, with its password, travels over your Wi-Fi and the TV asks you to confirm with OK.</string>
+    <string name="tizen_source_none">No Samsung TV with the IPTV app found. Check that the TV is on and on the same Wi-Fi as this phone, then search again.</string>
+    <string name="tizen_source_sending">Sending “%1$s” to %2$s…</string>
+    <string name="tizen_source_confirm">Press OK on the remote of %1$s to add the list.</string>
+    <string name="tizen_source_added">“%1$s” was added on the TV and is now its active list.</string>
+    <string name="tizen_source_updated">“%1$s” was updated on the TV and is now its active list.</string>
+    <string name="tizen_source_declined">The list was not added: it was cancelled on the TV.</string>
+    <string name="tizen_source_close">Close</string>
+    <string name="tizen_source_error_incomplete">This list is incomplete. Fill it in and save it before sending it to the TV.</string>
+    <string name="tizen_source_error_unsupported">The IPTV app on the TV can’t receive lists yet. Update it on the TV and try again.</string>
+    <string name="tizen_source_error_no_answer">Nobody confirmed on the TV. Send the list again and press OK on the remote.</string>
+    <string name="tizen_source_error_busy">The TV is already asking about another list. Answer it on the TV and try again.</string>
+    <string name="tizen_source_error_auth">The TV couldn’t sign in to the provider with these details (%1$s). Check them on the phone and send again.</string>
+    <string name="tizen_source_error_network">The TV couldn’t reach the provider (%1$s). Check the address and the TV’s connection, then try again.</string>
+    <string name="tizen_source_error_list">The TV downloaded the list but couldn’t use it (%1$s).</string>
 
     <!-- TV destination (1.4.0) -->
     <string name="tv_sending_to">Sending to %1$s</string>

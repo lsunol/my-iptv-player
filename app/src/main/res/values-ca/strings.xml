@@ -343,6 +343,23 @@
     <string name="tizen_error_network">El televisor ha perdut la connexió amb l’emissió (%1$s). Comprova la xarxa del televisor i torna-ho a provar.</string>
     <string name="tizen_error_generic">L’app IPTV del televisor ha notificat un error (%1$s). Torna-ho a provar o mira-ho al mòbil.</string>
     <string name="tizen_release_hint">Prem Enrere al comandament del televisor per alliberar el canal</string>
+    <string name="tizen_source_button">Envia aquesta llista al televisor</string>
+    <string name="tizen_source_title">Envia la llista al televisor</string>
+    <string name="tizen_source_hint">Tria el televisor amb l’app IPTV. La llista, amb la contrasenya, viatja per la teva wifi i el televisor et demana confirmar amb OK.</string>
+    <string name="tizen_source_none">No s’ha trobat cap televisor Samsung amb l’app IPTV. Comprova que estigui engegat i a la mateixa wifi que aquest mòbil i torna a cercar.</string>
+    <string name="tizen_source_sending">S’està enviant «%1$s» a %2$s…</string>
+    <string name="tizen_source_confirm">Prem OK al comandament de %1$s per afegir la llista.</string>
+    <string name="tizen_source_added">«%1$s» s’ha afegit al televisor i ja és la seva llista activa.</string>
+    <string name="tizen_source_updated">«%1$s» s’ha actualitzat al televisor i ja és la seva llista activa.</string>
+    <string name="tizen_source_declined">No s’ha afegit la llista: s’ha cancel·lat al televisor.</string>
+    <string name="tizen_source_close">Tanca</string>
+    <string name="tizen_source_error_incomplete">Aquesta llista està incompleta. Omple-la i desa-la abans d’enviar-la al televisor.</string>
+    <string name="tizen_source_error_unsupported">L’app IPTV del televisor encara no pot rebre llistes. Actualitza-la al televisor i torna-ho a provar.</string>
+    <string name="tizen_source_error_no_answer">Ningú no ho ha confirmat al televisor. Torna a enviar la llista i prem OK al comandament.</string>
+    <string name="tizen_source_error_busy">El televisor ja està preguntant per una altra llista. Respon-la al televisor i torna-ho a provar.</string>
+    <string name="tizen_source_error_auth">El televisor no ha pogut iniciar sessió al proveïdor amb aquestes dades (%1$s). Revisa-les al mòbil i torna-la a enviar.</string>
+    <string name="tizen_source_error_network">El televisor no ha pogut connectar amb el proveïdor (%1$s). Revisa l’adreça i la connexió del televisor i torna-ho a provar.</string>
+    <string name="tizen_source_error_list">El televisor ha baixat la llista però no l’ha pogut fer servir (%1$s).</string>
 
     <!-- TV destination (1.4.0) -->
     <string name="tv_sending_to">Enviant a %1$s</string>

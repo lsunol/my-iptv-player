@@ -343,6 +343,23 @@
     <string name="tizen_error_network">Le téléviseur a perdu la connexion au flux (%1$s). Vérifiez le réseau du téléviseur et réessayez.</string>
     <string name="tizen_error_generic">L’appli IPTV du téléviseur a signalé une erreur (%1$s). Réessayez ou regardez-la sur le téléphone.</string>
     <string name="tizen_release_hint">Appuyez sur Retour sur la télécommande du téléviseur pour libérer la chaîne</string>
+    <string name="tizen_source_button">Envoyer cette liste au téléviseur</string>
+    <string name="tizen_source_title">Envoyer la liste au téléviseur</string>
+    <string name="tizen_source_hint">Choisissez le téléviseur doté de l’app IPTV. La liste, avec son mot de passe, passe par votre Wi-Fi et le téléviseur vous demande de confirmer avec OK.</string>
+    <string name="tizen_source_none">Aucun téléviseur Samsung avec l’app IPTV trouvé. Vérifiez qu’il est allumé et sur le même Wi-Fi que ce téléphone, puis relancez la recherche.</string>
+    <string name="tizen_source_sending">Envoi de « %1$s » à %2$s…</string>
+    <string name="tizen_source_confirm">Appuyez sur OK sur la télécommande de %1$s pour ajouter la liste.</string>
+    <string name="tizen_source_added">« %1$s » a été ajoutée sur le téléviseur et c’est maintenant sa liste active.</string>
+    <string name="tizen_source_updated">« %1$s » a été mise à jour sur le téléviseur et c’est maintenant sa liste active.</string>
+    <string name="tizen_source_declined">La liste n’a pas été ajoutée : elle a été annulée sur le téléviseur.</string>
+    <string name="tizen_source_close">Fermer</string>
+    <string name="tizen_source_error_incomplete">Cette liste est incomplète. Remplissez-la et enregistrez-la avant de l’envoyer au téléviseur.</string>
+    <string name="tizen_source_error_unsupported">L’app IPTV du téléviseur ne peut pas encore recevoir de listes. Mettez-la à jour sur le téléviseur et réessayez.</string>
+    <string name="tizen_source_error_no_answer">Personne n’a confirmé sur le téléviseur. Renvoyez la liste et appuyez sur OK sur la télécommande.</string>
+    <string name="tizen_source_error_busy">Le téléviseur demande déjà une confirmation pour une autre liste. Répondez sur le téléviseur et réessayez.</string>
+    <string name="tizen_source_error_auth">Le téléviseur n’a pas pu se connecter au fournisseur avec ces identifiants (%1$s). Vérifiez-les sur le téléphone et renvoyez la liste.</string>
+    <string name="tizen_source_error_network">Le téléviseur n’a pas pu joindre le fournisseur (%1$s). Vérifiez l’adresse et la connexion du téléviseur, puis réessayez.</string>
+    <string name="tizen_source_error_list">Le téléviseur a téléchargé la liste mais n’a pas pu l’utiliser (%1$s).</string>
 
     <!-- TV destination (1.4.0) -->
     <string name="tv_sending_to">Envoi vers %1$s</string>

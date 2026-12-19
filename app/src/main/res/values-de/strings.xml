@@ -339,6 +339,23 @@
     <string name="tizen_error_network">Der Fernseher hat die Verbindung zum Stream verloren (%1$s). Prüfe das Netzwerk des Fernsehers und versuche es erneut.</string>
     <string name="tizen_error_generic">Die IPTV-App auf dem Fernseher hat einen Fehler gemeldet (%1$s). Versuche es erneut oder sieh auf dem Telefon.</string>
     <string name="tizen_release_hint">Drücke auf der Fernbedienung des Fernsehers „Zurück“, um den Kanal freizugeben</string>
+    <string name="tizen_source_button">Diese Liste an den Fernseher senden</string>
+    <string name="tizen_source_title">Liste an den Fernseher senden</string>
+    <string name="tizen_source_hint">Wähle den Fernseher mit der IPTV-App. Die Liste samt Passwort wird über dein WLAN gesendet, und der Fernseher fragt nach einer Bestätigung mit OK.</string>
+    <string name="tizen_source_none">Kein Samsung-Fernseher mit der IPTV-App gefunden. Prüfe, ob der Fernseher eingeschaltet und im selben WLAN wie dieses Handy ist, und suche erneut.</string>
+    <string name="tizen_source_sending">„%1$s“ wird an %2$s gesendet …</string>
+    <string name="tizen_source_confirm">Drücke OK auf der Fernbedienung von %1$s, um die Liste hinzuzufügen.</string>
+    <string name="tizen_source_added">„%1$s“ wurde auf dem Fernseher hinzugefügt und ist jetzt dessen aktive Liste.</string>
+    <string name="tizen_source_updated">„%1$s“ wurde auf dem Fernseher aktualisiert und ist jetzt dessen aktive Liste.</string>
+    <string name="tizen_source_declined">Die Liste wurde nicht hinzugefügt: Auf dem Fernseher wurde abgebrochen.</string>
+    <string name="tizen_source_close">Schließen</string>
+    <string name="tizen_source_error_incomplete">Diese Liste ist unvollständig. Fülle sie aus und speichere sie, bevor du sie an den Fernseher sendest.</string>
+    <string name="tizen_source_error_unsupported">Die IPTV-App auf dem Fernseher kann noch keine Listen empfangen. Aktualisiere sie auf dem Fernseher und versuche es erneut.</string>
+    <string name="tizen_source_error_no_answer">Auf dem Fernseher wurde nichts bestätigt. Sende die Liste erneut und drücke OK auf der Fernbedienung.</string>
+    <string name="tizen_source_error_busy">Der Fernseher fragt gerade nach einer anderen Liste. Beantworte die Frage auf dem Fernseher und versuche es erneut.</string>
+    <string name="tizen_source_error_auth">Der Fernseher konnte sich mit diesen Daten nicht beim Anbieter anmelden (%1$s). Prüfe sie auf dem Handy und sende sie erneut.</string>
+    <string name="tizen_source_error_network">Der Fernseher hat den Anbieter nicht erreicht (%1$s). Prüfe die Adresse und die Verbindung des Fernsehers und versuche es erneut.</string>
+    <string name="tizen_source_error_list">Der Fernseher hat die Liste heruntergeladen, konnte sie aber nicht verwenden (%1$s).</string>
 
     <!-- TV destination (1.4.0) -->
     <string name="tv_sending_to">Senden an %1$s</string>

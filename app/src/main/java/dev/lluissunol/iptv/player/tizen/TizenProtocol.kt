@@ -1,6 +1,9 @@
 package dev.lluissunol.iptv.player.tizen
 
 import dev.lluissunol.iptv.R
+import dev.lluissunol.iptv.data.model.PlaylistConfig
+import dev.lluissunol.iptv.data.model.PlaylistKind
+import dev.lluissunol.iptv.data.model.xtreamBaseUrl
 import dev.lluissunol.iptv.i18n.UiText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -30,6 +33,7 @@ internal object TizenProtocol {
     const val MAX_PAYLOAD_BYTES = 8192
     const val MAX_URL_CHARS = 4096
     const val MAX_TITLE_CHARS = 200
+    const val MAX_CREDENTIAL_CHARS = 512
 
     private val random = SecureRandom()
 
@@ -64,21 +68,64 @@ internal object TizenProtocol {
         return bare.takeIf { it.toByteArray().size <= MAX_PAYLOAD_BYTES }
     }
 
+    /**
+     * The `cast.source` payload (contract section 2b) for a saved list, or null when the
+     * list cannot be sent (incomplete, not http(s), too long). Carries the credentials:
+     * never log it.
+     */
+    fun sourcePayload(id: String, list: PlaylistConfig): String? {
+        val name = list.name.trim().take(MAX_TITLE_CHARS)
+        val json = when (list.kind) {
+            PlaylistKind.URL -> {
+                val url = list.url?.trim().orEmpty()
+                if (!isHttpUrl(url) || url.length > MAX_URL_CHARS) return null
+                buildJsonObject {
+                    put("v", 1)
+                    put("id", id)
+                    put("type", "m3u")
+                    put("name", name)
+                    put("url", url)
+                }
+            }
+            PlaylistKind.XTREAM -> {
+                val server = xtreamBaseUrl(list.server) ?: return null
+                val user = list.username?.trim().orEmpty()
+                val pass = list.password.orEmpty()
+                if (!isHttpUrl(server) || server.length > MAX_URL_CHARS) return null
+                if (user.isEmpty() || pass.isEmpty() || user.length > MAX_CREDENTIAL_CHARS || pass.length > MAX_CREDENTIAL_CHARS) return null
+                buildJsonObject {
+                    put("v", 1)
+                    put("id", id)
+                    put("type", "xtream")
+                    put("name", name)
+                    put("server", server)
+                    put("username", user)
+                    put("password", pass)
+                }
+            }
+        }.toString()
+        return json.takeIf { it.toByteArray().size <= MAX_PAYLOAD_BYTES }
+    }
+
     private fun isHttpUrl(s: String): Boolean =
         (s.startsWith("http://", true) || s.startsWith("https://", true)) && s.none { it.isWhitespace() }
 
-    /** `{"method":"ms.channel.emit", ...}` with [data] already serialised as JSON text. */
-    fun emit(event: String, data: String): String = buildJsonObject {
+    /**
+     * `{"method":"ms.channel.emit", ...}` with [data] already serialised as JSON text.
+     * [to]: `broadcast` or the channel client id of the TV app (`from` of its `cast.ready`).
+     */
+    fun emit(event: String, data: String, to: String = "broadcast"): String = buildJsonObject {
         put("method", "ms.channel.emit")
         put("params", buildJsonObject {
             put("event", event)
             put("data", data)
-            put("to", "broadcast")
+            put("to", to)
         })
     }.toString()
 
     fun hello() = emit("cast.hello", "{}")
     fun play(payload: String) = emit("cast.play", payload)
+    fun source(payload: String, to: String) = emit("cast.source", payload, to)
 
     fun parseEvent(text: String): TizenEvent {
         val root = try {
@@ -94,13 +141,18 @@ internal object TizenProtocol {
                 } == true
             )
             "ms.channel.unauthorized" -> TizenEvent.Unauthorized
-            "cast.ready" -> TizenEvent.Ready
+            "cast.ready" -> TizenEvent.Ready(from = root["from"]?.stringOrNull()?.takeIf { it.isNotBlank() && it.length <= 64 })
             "cast.ack" -> TizenEvent.Ack(
                 id = data?.get("id")?.stringOrNull().orEmpty(),
                 ok = data?.get("ok")?.let { runCatching { it.jsonPrimitive.boolean }.getOrNull() } ?: false,
                 code = data?.get("code")?.stringOrNull()
             )
             "cast.status" -> TizenEvent.Status(
+                id = data?.get("id")?.stringOrNull().orEmpty(),
+                state = data?.get("state")?.stringOrNull().orEmpty(),
+                code = data?.get("code")?.stringOrNull()
+            )
+            "cast.source.status" -> TizenEvent.SourceStatus(
                 id = data?.get("id")?.stringOrNull().orEmpty(),
                 state = data?.get("state")?.stringOrNull().orEmpty(),
                 code = data?.get("code")?.stringOrNull()
@@ -145,6 +197,19 @@ internal object TizenProtocol {
             else -> UiText.of(R.string.tizen_error_generic, c)
         }
     }
+
+    /** Readable message for a `cast.source` rejection or a failed `cast.source.status` (section 2b). */
+    fun sourceMessage(code: String?): UiText {
+        val c = safeCode(code)
+        return when (c) {
+            "BUSY" -> UiText.of(R.string.tizen_source_error_busy)
+            "UNSUPPORTED" -> UiText.of(R.string.tizen_source_error_unsupported)
+            "AUTH" -> UiText.of(R.string.tizen_source_error_auth, c)
+            "NETWORK", "TIMEOUT", "HTTP" -> UiText.of(R.string.tizen_source_error_network, c)
+            "EMPTY", "NO_HEADER", "BAD_RESPONSE" -> UiText.of(R.string.tizen_source_error_list, c)
+            else -> UiText.of(R.string.tizen_error_bad_request, c)
+        }
+    }
 }
 
 internal enum class TizenType(val wire: String) { LIVE("live"), MOVIE("movie"), EPISODE("episode") }
@@ -155,9 +220,12 @@ internal sealed interface TizenEvent {
     /** [hostPresent]: `clients[]` lists the TV app (`isHost:true`). */
     data class Connect(val hostPresent: Boolean = false) : TizenEvent
     data object Unauthorized : TizenEvent
-    data object Ready : TizenEvent
+    /** [from]: the TV app's client id on the channel, used to address `cast.source` to it only. */
+    data class Ready(val from: String? = null) : TizenEvent
     data class Ack(val id: String, val ok: Boolean, val code: String?) : TizenEvent
     data class Status(val id: String, val state: String, val code: String?) : TizenEvent
+    /** Final result of a `cast.source`: added | updated | declined | error. */
+    data class SourceStatus(val id: String, val state: String, val code: String?) : TizenEvent
     data object Other : TizenEvent
     /** Not from the wire: the socket closed. */
     data object Closed : TizenEvent
